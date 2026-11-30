@@ -1,5 +1,5 @@
 import type { Filters } from '../lib/types'
-import { shortName, weekLabel } from '../lib/aggregates'
+import { formatMonthShort, shortName, weekLabel } from '../lib/aggregates'
 
 type Props = {
   filters: Filters
@@ -9,6 +9,10 @@ type Props = {
   onChange: (next: Filters) => void
   rowCount: number
   disabled?: boolean
+  /** Earlier and later months when the selected week spans two calendar months. */
+  reviewMonths: readonly [string, string] | null
+  reviewMonth: string | null
+  onReviewMonth: (monthKey: string) => void
 }
 
 export function FilterBar({
@@ -19,6 +23,9 @@ export function FilterBar({
   onChange,
   rowCount,
   disabled = false,
+  reviewMonths,
+  reviewMonth,
+  onReviewMonth,
 }: Props) {
   return (
     <div className="filters">
@@ -77,6 +84,24 @@ export function FilterBar({
         />
       </label>
       <p className="filters__meta">{rowCount.toLocaleString()} invoices this week</p>
+      {reviewMonths ? (
+        <fieldset className="month-switch">
+          <legend>Month</legend>
+          {reviewMonths.map((monthKey) => (
+            <label key={monthKey} className={monthKey === reviewMonth ? 'is-selected' : undefined}>
+              <input
+                type="radio"
+                name="review-month"
+                value={monthKey}
+                checked={monthKey === reviewMonth}
+                disabled={disabled}
+                onChange={() => onReviewMonth(monthKey)}
+              />
+              {formatMonthShort(monthKey)}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
     </div>
   )
 }

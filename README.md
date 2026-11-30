@@ -6,7 +6,7 @@ Seed data is parsed from the Team Aaron Excel reference workbooks (Oct + Aug enh
 
 Phase 2 adds three things on top of that weekly review:
 
-- **Monthly sales** — each calendar month’s total sell-out (bar chart and summary table). The review week does not clip the month. The highlighted row is the month of the selected week.
+- **Monthly sales** — each calendar month’s total sell-out (bar chart and summary table). The review week does not clip the month. The highlighted row is the month of the selected week. A week that spans two calendar months shows a Month switch (short names, such as Nov / Dec) under the filters. Weekly charts stay on the full week. When today in Hong Kong falls inside that week, the monthly view opens on today’s month. Otherwise it stays on the week’s Thursday.
 - **Sell-out pie** — each salesperson’s share of that month’s sell-out, as a percentage. Sell-out is the line `totalAmount` (there is no separate sell-out column in the seed). The rep filter does not hide other slices.
 - **Hand import** — upload a CSV or Excel export (or the dashboard JSON) to update the working set. KingdeeAI auto-sync is out of scope. `ingestRecords()` in `src/lib/ingest.ts` is the shared mapper a future sync should call.
 
