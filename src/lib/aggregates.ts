@@ -63,9 +63,99 @@ function monthEndIso(monthKey: string): string {
   return `${monthKey}-${String(last).padStart(2, '0')}`
 }
 
+const HONG_KONG_TIME_ZONE = 'Asia/Hong_Kong'
+
+/** Calendar date in Asia/Hong_Kong (`YYYY-MM-DD`), including near midnight HKT. */
+export function hongKongToday(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: HONG_KONG_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value
+  const year = value('year')
+  const month = value('month')
+  const day = value('day')
+  if (!year || !month || !day) {
+    throw new Error('Asia/Hong_Kong calendar date is unavailable')
+  }
+  return `${year}-${month}-${day}`
+}
+
+function thursdayMonthKey(rangeStart: string): string {
+  const thursday = new Date(rangeStart + 'T12:00:00Z')
+  thursday.setUTCDate(thursday.getUTCDate() + 3)
+  return thursday.toISOString().slice(0, 7)
+}
+
+/**
+ * The two calendar months in a Mon–Sun week, earlier first.
+ * Null for a single-month week, `all`, or a key that is not an ISO week.
+ */
+export function straddlingWeekMonths(weekKey: string): readonly [string, string] | null {
+  if (weekKey === 'all') return null
+  const range = weekDateRange(weekKey)
+  if (!range) return null
+  const startMonth = range.start.slice(0, 7)
+  const endMonth = range.end.slice(0, 7)
+  if (startMonth === endMonth) return null
+  return [startMonth, endMonth]
+}
+
+/**
+ * Month the monthly view opens on.
+ * When `todayIso` (Asia/Hong_Kong `YYYY-MM-DD`) falls inside the week, that is
+ * the month of today. Otherwise it is the week's Thursday, so a week such as
+ * 2026-W44 stays October when today is outside that week.
+ */
+export function defaultReviewMonth(weekKey: string, todayIso: string): string | null {
+  const range = weekDateRange(weekKey)
+  if (!range) return null
+  const thursday = thursdayMonthKey(range.start)
+  const months = straddlingWeekMonths(weekKey)
+  if (!months) return thursday
+  if (todayIso >= range.start && todayIso <= range.end) {
+    const todayMonth = todayIso.slice(0, 7)
+    if (todayMonth === months[0] || todayMonth === months[1]) return todayMonth
+  }
+  return thursday
+}
+
+export type ReviewMonthPin = {
+  weekKey: string
+  monthKey: string
+}
+
+/** Keep a pinned month only while that same straddling week stays selected. */
+export function reviewMonthPinForWeek(
+  pin: ReviewMonthPin | null,
+  weekKey: string,
+): ReviewMonthPin | null {
+  if (!pin || pin.weekKey !== weekKey) return null
+  const months = straddlingWeekMonths(weekKey)
+  if (!months || (pin.monthKey !== months[0] && pin.monthKey !== months[1])) return null
+  return pin
+}
+
+/** Pinned month if it still belongs to this week, otherwise `defaultReviewMonth`. */
+export function resolveReviewMonth(
+  weekKey: string,
+  todayIso: string,
+  pin: ReviewMonthPin | null,
+): string | null {
+  if (weekKey === 'all') return null
+  const kept = reviewMonthPinForWeek(pin, weekKey)
+  if (kept) return kept.monthKey
+  return defaultReviewMonth(weekKey, todayIso)
+}
+
 export type ReviewWindow = {
   range: { start: string; end: string }
-  /** Month of the week's Thursday. A Mon–Sun week that ends on the 1st stays in the month that holds Mon–Thu. */
+  /**
+   * Calendar month for monthly KPIs. With no override this is the week's Thursday.
+   * A week that spans two months can pass either of those months.
+   */
   monthKey: string
   /** Week end, clamped to the last day of `monthKey`. */
   throughDate: string
@@ -73,19 +163,23 @@ export type ReviewWindow = {
 
 /**
  * Review month and MTD cutoff for a week.
- * ISO weeks are named by Thursday, so 2026-W44 (10-26 → 11-01) is still October.
- * Using Sunday 11-01 as the month made MTD and the monthly charts look at an empty November.
+ * With no month argument, the month is the week's Thursday, so 2026-W44
+ * (10-26 → 11-01) stays October. Pass either month of a straddling week to
+ * use that month instead. `throughDate` is the week end clamped to that
+ * month's last day. The today-in-week default is `defaultReviewMonth`.
  */
-export function reviewWindow(weekKey: string): ReviewWindow | null {
+export function reviewWindow(weekKey: string, monthKey?: string): ReviewWindow | null {
   const range = weekDateRange(weekKey)
   if (!range) return null
-  const thursday = new Date(range.start + 'T12:00:00Z')
-  thursday.setUTCDate(thursday.getUTCDate() + 3)
-  const monthKey = thursday.toISOString().slice(0, 7)
-  const monthLast = monthEndIso(monthKey)
+  const months = straddlingWeekMonths(weekKey)
+  const chosen =
+    monthKey && months && (monthKey === months[0] || monthKey === months[1])
+      ? monthKey
+      : thursdayMonthKey(range.start)
+  const monthLast = monthEndIso(chosen)
   return {
     range,
-    monthKey,
+    monthKey: chosen,
     throughDate: range.end > monthLast ? monthLast : range.end,
   }
 }
@@ -124,6 +218,32 @@ export function monthKeyFromDate(iso: string): string {
 }
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Short month name from the same list as `formatMonthLabel` (`Nov`, not `Nov 2026`). */
+export function formatMonthShort(monthKey: string): string {
+  const name = MONTH_SHORT[Number(monthKey.slice(5, 7)) - 1]
+  return name ?? monthKey
+}
+
+/**
+ * Chip label for the month switch. Same calendar year: `Nov`.
+ * A week that crosses a year: `Dec ’26`.
+ */
+export function formatMonthSwitchLabel(monthKey: string, withYear: boolean): string {
+  const name = formatMonthShort(monthKey)
+  if (!withYear) return name
+  const year = monthKey.slice(0, 4)
+  if (!/^\d{4}$/.test(year) || name === monthKey) return name
+  return `${name} \u2019${year.slice(2)}`
+}
+
+/** Both chip labels, or null when the week does not span two months. */
+export function monthSwitchLabels(weekKey: string): readonly [string, string] | null {
+  const months = straddlingWeekMonths(weekKey)
+  if (!months) return null
+  const withYear = months[0].slice(0, 4) !== months[1].slice(0, 4)
+  return [formatMonthSwitchLabel(months[0], withYear), formatMonthSwitchLabel(months[1], withYear)]
+}
 
 export function formatMonthLabel(monthKey: string): string {
   const [year, month] = monthKey.split('-')
@@ -403,9 +523,14 @@ export function filterByDateRange(
   })
 }
 
-/** Month-to-date items in the review month (the week's Thursday) through `reviewWindow().throughDate`. */
-export function filterMtdThroughWeek(items: LineItem[], f: Filters, weekKey: string): LineItem[] {
-  const window = reviewWindow(weekKey)
+/** Month-to-date items in the review month through `reviewWindow().throughDate`. */
+export function filterMtdThroughWeek(
+  items: LineItem[],
+  f: Filters,
+  weekKey: string,
+  monthKey?: string,
+): LineItem[] {
+  const window = reviewWindow(weekKey, monthKey)
   if (!window) return []
   return items.filter((row) => {
     if (!row.date) return false

@@ -18,6 +18,7 @@ import {
   groupBy,
   formatRangeLabel,
   groupByWithPrior,
+  hongKongToday,
   invoiceCountsBy,
   isoWeekKey,
   listWeekKeys,
@@ -25,9 +26,12 @@ import {
   monthlyTotals,
   pctDelta,
   repMonthAchievements,
+  resolveReviewMonth,
+  reviewMonthPinForWeek,
   samePeriodLastMonth,
   sellOutShares,
   shortName,
+  straddlingWeekMonths,
   sumQty,
   sumRevenue,
   teamTargetForMonth,
@@ -36,6 +40,7 @@ import {
   uniqueSorted,
   reviewWindow,
   weekLabel,
+  type ReviewMonthPin,
 } from './lib/aggregates'
 import { customerWorkingDayMom, followUpAccounts, modelRepStacks, monthDailyComparison } from './lib/chartSeries'
 import { forecastForReview, forecastScopeNote, reviewTarget } from './lib/forecast'
@@ -102,6 +107,7 @@ export default function App() {
   const [payload, setPayload] = useState<SalesPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters | null>(null)
+  const [monthPin, setMonthPin] = useState<ReviewMonthPin | null>(null)
   const [importing, setImporting] = useState(false)
   const [importNote, setImportNote] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
@@ -128,7 +134,14 @@ export default function App() {
     }
   }, [])
 
+  function keepMonthPin(nextWeek: string) {
+    setMonthPin((pin) =>
+      filters && nextWeek === filters.weekKey ? reviewMonthPinForWeek(pin, nextWeek) : null,
+    )
+  }
+
   function handleFilters(next: Filters) {
+    keepMonthPin(next.weekKey)
     setFilters(next)
     if (!persistedRef.current) return
     try {
@@ -136,6 +149,13 @@ export default function App() {
     } catch {
       // The imported lines stay saved. This filter change may reset on refresh.
     }
+  }
+
+  function selectReviewMonth(monthKey: string) {
+    if (!filters) return
+    const months = straddlingWeekMonths(filters.weekKey)
+    if (!months || (monthKey !== months[0] && monthKey !== months[1])) return
+    setMonthPin({ weekKey: filters.weekKey, monthKey })
   }
 
   const canonicalLines = useMemo(
@@ -155,7 +175,11 @@ export default function App() {
     () => canonicalLines.map((row) => row.date),
     [canonicalLines],
   )
-  const review = filters && filters.weekKey !== 'all' ? reviewWindow(filters.weekKey) : null
+  const todayIso = hongKongToday()
+  const reviewMonth = filters ? resolveReviewMonth(filters.weekKey, todayIso, monthPin) : null
+  const reviewMonths = filters ? straddlingWeekMonths(filters.weekKey) : null
+  const review =
+    filters && reviewMonth && filters.weekKey !== 'all' ? reviewWindow(filters.weekKey, reviewMonth) : null
   const selectedRange = review?.range ?? null
   const priorRange = selectedRange ? samePeriodLastMonth(selectedRange) : null
   const workingDays = review
@@ -179,8 +203,8 @@ export default function App() {
 
   const mtd = useMemo(() => {
     if (!payload || !filters || filters.weekKey === 'all') return []
-    return filterMtdThroughWeek(canonicalLines, filters, filters.weekKey)
-  }, [canonicalLines, filters, payload])
+    return filterMtdThroughWeek(canonicalLines, filters, filters.weekKey, reviewMonth ?? undefined)
+  }, [canonicalLines, filters, payload, reviewMonth])
 
   const bySp = useMemo(
     () => groupByWithPrior(thisWeek, priorPeriod, (r) => r.salesperson),
@@ -235,7 +259,7 @@ export default function App() {
   )
   const shareRows = useMemo(() => {
     if (!payload || !filters) return []
-    const monthKey = filters.weekKey === 'all' ? null : reviewWindow(filters.weekKey)?.monthKey
+    const monthKey = reviewMonth
     const base = filterIgnoringWeek(canonicalLines, {
       weekKey: filters.weekKey,
       salesperson: 'all',
@@ -244,7 +268,7 @@ export default function App() {
     })
     if (!monthKey) return base
     return base.filter((row) => row.date != null && monthKeyFromDate(row.date) === monthKey)
-  }, [canonicalLines, filters, payload])
+  }, [canonicalLines, filters, payload, reviewMonth])
   const shares = useMemo(() => sellOutShares(shareRows), [shareRows])
   const repRows = useMemo(() => {
     if (!payload || !filters) return []
@@ -288,6 +312,7 @@ export default function App() {
         setImportError('This browser could not save the latest import.')
       }
       setPayload(next)
+      keepMonthPin(reconciled.weekKey)
       setFilters(reconciled)
       setImportNote(note)
     } catch (err) {
@@ -318,6 +343,7 @@ export default function App() {
       persistedRef.current = false
       setSaved(false)
       setPayload(restored.payload)
+      keepMonthPin(restored.filters.weekKey)
       setFilters(restored.filters)
       setImportNote(restored.note)
     } catch (err) {
@@ -424,6 +450,9 @@ export default function App() {
         onChange={handleFilters}
         rowCount={uniqueInvoices(thisWeek)}
         disabled={importing}
+        reviewMonths={reviewMonths}
+        reviewMonth={review?.monthKey ?? null}
+        onReviewMonth={selectReviewMonth}
       />
 
       <KpiRow

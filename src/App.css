@@ -86,7 +86,17 @@
   margin-bottom: var(--space-5);
 }
 
-.filters label {
+.filters--with-month {
+  grid-template-columns: minmax(0, 1.25fr) auto repeat(3, minmax(0, 1fr));
+}
+
+.filters--with-month .filters__meta {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.filters label,
+.filters__month {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -120,6 +130,48 @@
   font-size: 0.85rem;
   color: var(--ink-soft);
   white-space: nowrap;
+}
+
+.month-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 2.5rem;
+  min-width: 7.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.month-switch button {
+  margin: 0;
+  padding: 0 0.9rem;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.month-switch button:last-child {
+  border-right: 0;
+}
+
+.month-switch button.is-selected {
+  background: var(--amber-wash);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.month-switch button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .kpis {
@@ -842,7 +894,8 @@ th button {
     text-align: left;
   }
 
-  .filters {
+  .filters,
+  .filters--with-month {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -880,7 +933,8 @@ th button {
 }
 
 @media (max-width: 560px) {
-  .filters {
+  .filters,
+  .filters--with-month {
     grid-template-columns: 1fr;
   }
 

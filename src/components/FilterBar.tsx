@@ -1,5 +1,5 @@
 import type { Filters } from '../lib/types'
-import { shortName, weekLabel } from '../lib/aggregates'
+import { monthSwitchLabels, shortName, weekLabel } from '../lib/aggregates'
 
 type Props = {
   filters: Filters
@@ -9,6 +9,10 @@ type Props = {
   onChange: (next: Filters) => void
   rowCount: number
   disabled?: boolean
+  /** Earlier and later months when the selected week spans two calendar months. */
+  reviewMonths: readonly [string, string] | null
+  reviewMonth: string | null
+  onReviewMonth: (monthKey: string) => void
 }
 
 export function FilterBar({
@@ -19,9 +23,13 @@ export function FilterBar({
   onChange,
   rowCount,
   disabled = false,
+  reviewMonths,
+  reviewMonth,
+  onReviewMonth,
 }: Props) {
+  const labels = reviewMonths ? monthSwitchLabels(filters.weekKey) : null
   return (
-    <div className="filters">
+    <div className={reviewMonths ? 'filters filters--with-month' : 'filters'}>
       <label>
         <span>Review week</span>
         <select
@@ -36,6 +44,28 @@ export function FilterBar({
           ))}
         </select>
       </label>
+      {reviewMonths && labels ? (
+        <div className="filters__month">
+          <span>Month</span>
+          <div className="month-switch" role="group" aria-label="Month">
+            {reviewMonths.map((monthKey, index) => {
+              const selected = monthKey === reviewMonth
+              return (
+                <button
+                  key={monthKey}
+                  type="button"
+                  className={selected ? 'is-selected' : undefined}
+                  aria-pressed={selected}
+                  disabled={disabled}
+                  onClick={() => onReviewMonth(monthKey)}
+                >
+                  {labels[index]}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
       <label>
         <span>Salesperson</span>
         <select
