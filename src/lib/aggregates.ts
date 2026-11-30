@@ -225,6 +225,26 @@ export function formatMonthShort(monthKey: string): string {
   return name ?? monthKey
 }
 
+/**
+ * Chip label for the month switch. Same calendar year: `Nov`.
+ * A week that crosses a year: `Dec ’26`.
+ */
+export function formatMonthSwitchLabel(monthKey: string, withYear: boolean): string {
+  const name = formatMonthShort(monthKey)
+  if (!withYear) return name
+  const year = monthKey.slice(0, 4)
+  if (!/^\d{4}$/.test(year) || name === monthKey) return name
+  return `${name} \u2019${year.slice(2)}`
+}
+
+/** Both chip labels, or null when the week does not span two months. */
+export function monthSwitchLabels(weekKey: string): readonly [string, string] | null {
+  const months = straddlingWeekMonths(weekKey)
+  if (!months) return null
+  const withYear = months[0].slice(0, 4) !== months[1].slice(0, 4)
+  return [formatMonthSwitchLabel(months[0], withYear), formatMonthSwitchLabel(months[1], withYear)]
+}
+
 export function formatMonthLabel(monthKey: string): string {
   const [year, month] = monthKey.split('-')
   const name = MONTH_SHORT[Number(month) - 1]

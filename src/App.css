@@ -86,7 +86,17 @@
   margin-bottom: var(--space-5);
 }
 
-.filters label {
+.filters--with-month {
+  grid-template-columns: minmax(0, 1.25fr) auto repeat(3, minmax(0, 1fr));
+}
+
+.filters--with-month .filters__meta {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.filters label,
+.filters__month {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -123,52 +133,45 @@
 }
 
 .month-switch {
-  grid-column: 1 / -1;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.9rem;
-  align-items: center;
-}
-
-.month-switch legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   width: 100%;
-  padding: 0;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.filters .month-switch label {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.65rem;
+  height: 2.5rem;
+  min-width: 7.5rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--paper);
-  font-size: 0.92rem;
+  overflow: hidden;
+}
+
+.month-switch button {
+  margin: 0;
+  padding: 0 0.9rem;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
+  cursor: pointer;
+}
+
+.month-switch button:last-child {
+  border-right: 0;
+}
+
+.month-switch button.is-selected {
+  background: var(--amber-wash);
   color: var(--ink);
-}
-
-.filters .month-switch label.is-selected {
-  color: var(--accent-deep);
   font-weight: 600;
-  border-color: var(--accent-deep);
-  background: var(--surface);
 }
 
-.filters .month-switch label:has(input:disabled) {
+.month-switch button:disabled {
+  cursor: not-allowed;
   opacity: 0.45;
-}
-
-.month-switch input {
-  accent-color: var(--accent-deep);
 }
 
 .kpis {
@@ -891,7 +894,8 @@ th button {
     text-align: left;
   }
 
-  .filters {
+  .filters,
+  .filters--with-month {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -929,7 +933,8 @@ th button {
 }
 
 @media (max-width: 560px) {
-  .filters {
+  .filters,
+  .filters--with-month {
     grid-template-columns: 1fr;
   }
 

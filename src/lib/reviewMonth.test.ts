@@ -5,6 +5,8 @@ import {
   filterMtdThroughWeek,
   formatMonthLabel,
   formatMonthShort,
+  formatMonthSwitchLabel,
+  monthSwitchLabels,
   hongKongToday,
   resolveReviewMonth,
   reviewMonthPinForWeek,
@@ -57,11 +59,20 @@ describe('month switch visibility', () => {
   it('shows the two short month names only when the week spans two months', () => {
     expect(straddlingWeekMonths('2026-W49')).toEqual(['2026-11', '2026-12'])
     expect(straddlingWeekMonths('2026-W44')).toEqual(['2026-10', '2026-11'])
-    expect(straddlingWeekMonths('2026-W49')?.map(formatMonthShort)).toEqual(['Nov', 'Dec'])
-    expect(straddlingWeekMonths('2026-W44')?.map(formatMonthShort)).toEqual(['Oct', 'Nov'])
+    expect(monthSwitchLabels('2026-W49')).toEqual(['Nov', 'Dec'])
+    expect(monthSwitchLabels('2026-W44')).toEqual(['Oct', 'Nov'])
+    expect(monthSwitchLabels('2026-W42')).toBeNull()
+    expect(monthSwitchLabels('all')).toBeNull()
     for (const monthKey of straddlingWeekMonths('2026-W49') ?? []) {
       expect(formatMonthLabel(monthKey).startsWith(`${formatMonthShort(monthKey)} `)).toBe(true)
     }
+  })
+
+  it('adds the year when the week crosses into January', () => {
+    expect(straddlingWeekMonths('2026-W53')).toEqual(['2026-12', '2027-01'])
+    expect(monthSwitchLabels('2026-W53')).toEqual(['Dec \u201926', 'Jan \u201927'])
+    expect(formatMonthSwitchLabel('2026-12', false)).toBe('Dec')
+    expect(formatMonthSwitchLabel('2027-01', true)).toBe('Jan \u201927')
   })
 
   it('hides the switch on a mid-month week, on all weeks, and on a bad key', () => {
