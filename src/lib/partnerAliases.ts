@@ -174,7 +174,7 @@ export const WGAL_PARTNER_ALIASES: Record<string, string> = {
 const CUSTOMER_ALIAS_GROUPS: readonly { label: string; names: readonly string[] }[] = [
   {
     label: 'CTM',
-    names: ['CTM', 'CTM Limited', '澳門電訊股份有限公司'],
+    names: ['CTM', 'CTM Limited', '澳門電訊股份有限公司', '.澳門電訊 (CTM)'],
   },
 ]
 

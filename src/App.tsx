@@ -46,6 +46,7 @@ import {
   type ReviewMonthPin,
 } from './lib/aggregates'
 import { customerWorkingDayMom, followUpAccounts, modelRepStacks, monthDailyComparison } from './lib/chartSeries'
+import { alignCoweasyDepartment } from './lib/coweasy'
 import {
   coweasySourceNote,
   initialReviewGrain,
@@ -326,7 +327,11 @@ export default function App() {
     setImportError(null)
     try {
       const loaded = await readImportFile(file)
-      const integrated = mergeImportedItems(payload.lineItems, loaded.lineItems, mode)
+      const imported = alignCoweasyDepartment(
+        loaded.lineItems,
+        payload.lineItems.map((row) => row.department),
+      )
+      const integrated = mergeImportedItems(payload.lineItems, imported, mode)
       const generatedFrom =
         mode === 'replace'
           ? [`import:${loaded.label}`]

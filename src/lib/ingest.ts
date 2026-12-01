@@ -124,7 +124,7 @@ for (const [field, groups] of Object.entries(FIELD_ALIAS_GROUPS) as [Field, read
 }
 
 export const IMPORT_COLUMN_HINT =
-  'Expected columns: Date (Business Date / 日期 / 单据日期 / 业务日期) and Tax-Inclusive Amount (价税合计) or Total Amount (金额 / 销售金额), or Quantity × Unit Price. When Amount and Tax-Inclusive Amount are both present, the tax-inclusive figure is the line sell-out. Salesperson (销售员 / 业务员) drives the sell-out pie. Optional: Invoice (Document Number / 单据编号), Customer (客户 / 客户名称; 往来单位 is used when that is empty), Department (销售部门), SKU (物料编码), product model (产品型号 / 规格型号; Specification is used only when no model column is present). Ambiguous numeric dates are read as day/month/year.'
+  'Expected columns: Date (Business Date / 日期 / 单据日期 / 业务日期) and Tax-Inclusive Amount (价税合计) or Total Amount (金额 / 销售金额), or Quantity × Unit Price. When Amount and Tax-Inclusive Amount are both present, the tax-inclusive figure is the line sell-out. Salesperson (销售员 / 业务员) drives the sell-out pie. Optional: Invoice (Document Number / 单据编号), Customer (客户 / 客户名称; 往来单位 is used when that is empty), Department (销售部门), SKU (物料编码), product model (产品型号 / 规格型号; Specification is used only when no model column is present). Ambiguous numeric dates are read as day/month/year. A Coweasy Sales by Customers report is recognized from its headers; every row is department Galaxy and Total(HKD) is the sell-out.'
 
 export function normHeader(value: string): string {
   return value

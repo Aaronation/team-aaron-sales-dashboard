@@ -12,7 +12,7 @@ Phase 2 adds three things on top of that weekly review:
 
 Phase 3 saves that working set in the browser and adds **Targets and forecast** (monthly target vs MTD, on track / behind, and a working-day run-rate). Kingdee auto-sync stays deferred.
 
-Phase 6 adds a **View** switch under the filter bar: **Week**, **Month**, and **Year**. Week opens by default and keeps this page as it is. Month keeps the month-to-date scorecard, forecast, Achieve by month, Follow up, and the monthly charts. Year compares this year-to-date with the same dates last year. The selected week, and the Month field on a split week, still set that cutoff. Last year is the quieter series. There is no year target. People who are not Aaron, Kelvin, or Kenny stay in the All total as one **Former salesperson** row and stay out of the salesperson list. Follow up on Year appears only for one rep: customers who bought last calendar year and have nothing this year-to-date. 2025 and January–April 2026 are not in the seed. Until both are in the file, the year note says they are not in the app yet, and last year’s column is an em dash. A real zero after that year is imported stays `$0k`. That importer is not in this phase.
+Phase 6 adds a **View** switch under the filter bar: **Week**, **Month**, and **Year**. Week opens by default and keeps this page as it is. Month keeps the month-to-date scorecard, forecast, Achieve by month, Follow up, and the monthly charts. Year compares this year-to-date with the same dates last year. The selected week, and the Month field on a split week, still set that cutoff. Last year is the quieter series. There is no year target. People who are not Aaron, Kelvin, or Kenny stay in the All total as one **Former salesperson** row and stay out of the salesperson list. Follow up on Year appears only for one rep: customers who bought last calendar year and have nothing this year-to-date. 2025 and January–April 2026 are not in the seed. Until both are in the file, the year note says they are not in the app yet, and last year’s column is an em dash. A real zero after that year is imported stays `$0k`. A Coweasy Sales by Customers workbook of the same shape can be merged for 2026 or, later, 2025.
 
 ## Run locally
 
@@ -51,7 +51,7 @@ python3 scripts/extract-xlsx.py \
 7. **Replace all** with the same file leaves only those five rows. **Reset to seed** clears the browser save and restores the bundled JSON. A second refresh stays on the seed.
 8. To refresh a revised invoice, stay on **Merge into current** and upload an export that includes that invoice number. That invoice’s lines become the file’s lines (qty, price, date, items, or removals). Invoices missing from the file stay. Importing the same file again does not double-count. You do not need Replace or Reset for a revision.
 
-You can also upload your own `.csv`, `.xlsx`, or dashboard `.json`. Legacy `.xls` is not accepted — export `.xlsx` or CSV from Kingdee. Merge and Replace are saved in this browser (IndexedDB). Refresh keeps that working set, including the review week, until **Reset to seed**. The seed file on disk is not rewritten.
+You can also upload your own `.csv`, `.xlsx`, classic `.xls`, or dashboard `.json`. Kingdee exports are still CSV or `.xlsx`. A Coweasy **Sales by Customers** workbook (`.xls` or `.xlsx`) is recognized from its headers and merged the same way. Merge and Replace are saved in this browser (IndexedDB). Refresh keeps that working set, including the review week, until **Reset to seed**. The seed file on disk is not rewritten.
 
 Ambiguous numeric dates (`06/11/2026`) are read as day/month/year.
 
@@ -96,6 +96,7 @@ Under the filter bar, **View** is Week, Month, or Year. It is not saved with the
 4. On a week that spans two months, such as `2026-W49` once that week is in the working set, Nov and Dec still change the year-to-date cutoff (11-30 or 12-06).
 5. On **All reps**, departed names are not in the salesperson list. Their year-to-date is one **Former salesperson** row, marked Left team, and it is included in the All total. The sample export’s Riley Cho is not on the current roster, so after **Load sample export** he stays on the November sell-out pie and moves into that former row on Year.
 6. Choose one salesperson. Follow up lists customers who bought in the previous calendar year and have nothing in this year-to-date. On the seed that list is empty, because 2025 is not loaded. All reps hides Follow up.
+7. **Merge** a Coweasy Sales by Customers `.xls` (Apply as stays Merge into current). The Jan–Apr 2026 Galaxy file totals **HK$10,039,426.11** after the zero-dollar `009 sample` lines are skipped. Aaron’s lines are **HK$2,966,105.03** and stay on Aaron. Yan, Davy, and Jovy Lam roll into **Former salesperson**. 2025 stays an em dash until a 2025 file of the same shape is merged. The sample lines are not imported. The one sales return (GAL26-04-23-003, HK$−423.60) is included.
 
 ## Stack
 
