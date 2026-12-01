@@ -287,6 +287,37 @@ export function yearAxisTicks(max: number): number[] {
   return ticks
 }
 
+/** True when the working set has a line in that calendar year. Excluded customers do not count. */
+export function yearIsInFile(items: LineItem[], year: number): boolean {
+  const prefix = `${year}-`
+  return canonicalizeCustomers(items).some((row) => row.date != null && row.date.startsWith(prefix))
+}
+
+/** January through April of `year`. The Coweasy note treats this stretch separately from the rest of the year. */
+export function earlyYearInFile(items: LineItem[], year: number): boolean {
+  const start = `${year}-01-01`
+  const end = `${year}-04-30`
+  return canonicalizeCustomers(items).some((row) => row.date != null && row.date >= start && row.date <= end)
+}
+
+export const COWEASY_NOTE_READY = '2025 and January–April 2026 figures are from Coweasy.'
+export const COWEASY_NOTE_MISSING = '2025 and January–April 2026 figures are not in the app yet.'
+
+/** Coweasy wording once both missing stretches are in the file. Until then, say they are not in the app yet. */
+export function coweasySourceNote(items: LineItem[]): string {
+  if (yearIsInFile(items, 2025) && earlyYearInFile(items, 2026)) return COWEASY_NOTE_READY
+  return COWEASY_NOTE_MISSING
+}
+
+/**
+ * Last year’s column. An em dash means that year is not in the file.
+ * A real zero, after the year is loaded, stays `$0k`.
+ */
+export function formatPriorYearMoney(amount: number, priorYearInFile: boolean): string {
+  if (!priorYearInFile) return '—'
+  return formatCompactMoney(amount)
+}
+
 /** Signed compact delta for the year-on-year hint. The m-break matches Achieve by month. */
 export function formatYearDelta(amount: number): string {
   if (!Number.isFinite(amount)) return '—'

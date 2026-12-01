@@ -10,6 +10,7 @@ import {
 import { displayCustomer, formatCompactMoney, formatMoney, formatPct } from '../lib/aggregates'
 import { CLAY, GRID, OLIVE, TAUPE } from '../lib/palette'
 import {
+  formatPriorYearMoney,
   formatYearDelta,
   yearAxisTicks,
   type YearCustomerRow,
@@ -28,6 +29,8 @@ type Props = {
   reps: YearRepRow[]
   followUp: YearFollowUpAccount[] | null
   salesperson: string
+  priorYearInFile: boolean
+  sourceNote: string
 }
 
 function yearAxisTick(value: number): string {
@@ -43,10 +46,12 @@ function CompareTable({
   currentLabel,
   priorLabel,
   rows,
+  priorYearInFile,
 }: {
   currentLabel: string
   priorLabel: string
   rows: { id: string; name: string; current: number; prior: number; former?: boolean }[]
+  priorYearInFile: boolean
 }) {
   return (
     <>
@@ -65,7 +70,7 @@ function CompareTable({
             </span>
             <span className="compare-now">{formatCompactMoney(row.current)}</span>
             <span className="compare-slash">/</span>
-            <span className="compare-prior">{formatCompactMoney(row.prior)}</span>
+            <span className="compare-prior">{formatPriorYearMoney(row.prior, priorYearInFile)}</span>
           </li>
         ))}
       </ul>
@@ -73,7 +78,17 @@ function CompareTable({
   )
 }
 
-export function YearReview({ stretch, totals, months, customers, reps, followUp, salesperson }: Props) {
+export function YearReview({
+  stretch,
+  totals,
+  months,
+  customers,
+  reps,
+  followUp,
+  salesperson,
+  priorYearInFile,
+  sourceNote,
+}: Props) {
   const thisLabel = String(stretch.thisYear)
   const priorLabel = String(stretch.priorYear)
   const yoyClass =
@@ -98,7 +113,7 @@ export function YearReview({ stretch, totals, months, customers, reps, followUp,
 
   return (
     <section className="year-review" aria-label="Year to date">
-      <p className="year-source">2025 and January–April 2026 figures are from Coweasy.</p>
+      <p className="year-source">{sourceNote}</p>
       <div className="kpis kpis--year" aria-label="Year scorecard">
         <div>
           <p className="kpis__label">{thisLabel} YTD</p>
@@ -107,7 +122,7 @@ export function YearReview({ stretch, totals, months, customers, reps, followUp,
         </div>
         <div>
           <p className="kpis__label">{priorLabel} YTD</p>
-          <p className="kpis__value kpis__value--quiet">{formatCompactMoney(totals.prior)}</p>
+          <p className="kpis__value kpis__value--quiet">{formatPriorYearMoney(totals.prior, priorYearInFile)}</p>
           <p className="kpis__hint">Same stretch last year</p>
         </div>
         <div>
@@ -175,6 +190,7 @@ export function YearReview({ stretch, totals, months, customers, reps, followUp,
             <CompareTable
               currentLabel={thisLabel}
               priorLabel={priorLabel}
+              priorYearInFile={priorYearInFile}
               rows={customers.map((row) => ({
                 id: row.name,
                 name: displayCustomer(row.name),
@@ -192,7 +208,12 @@ export function YearReview({ stretch, totals, months, customers, reps, followUp,
         {reps.length === 0 ? (
           <p className="monthly__empty">No salesperson totals in this stretch.</p>
         ) : (
-          <CompareTable currentLabel={thisLabel} priorLabel={priorLabel} rows={reps} />
+          <CompareTable
+            currentLabel={thisLabel}
+            priorLabel={priorLabel}
+            priorYearInFile={priorYearInFile}
+            rows={reps}
+          />
         )}
       </figure>
 
@@ -209,6 +230,7 @@ export function YearReview({ stretch, totals, months, customers, reps, followUp,
             <CompareTable
               currentLabel="Window"
               priorLabel="Full year"
+              priorYearInFile={priorYearInFile}
               rows={followUp.map((account) => ({
                 id: account.name,
                 name: displayCustomer(account.name),

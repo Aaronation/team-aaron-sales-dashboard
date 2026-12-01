@@ -47,8 +47,10 @@ import {
 } from './lib/aggregates'
 import { customerWorkingDayMom, followUpAccounts, modelRepStacks, monthDailyComparison } from './lib/chartSeries'
 import {
+  coweasySourceNote,
   initialReviewGrain,
   yearFollowUpAccounts,
+  yearIsInFile,
   yearMonthSeries,
   yearSalespersonRows,
   yearStretch,
@@ -513,6 +515,8 @@ export default function App() {
           reps={yearSummary.reps}
           followUp={yearSummary.followUp}
           salesperson={filters.salesperson}
+          priorYearInFile={yearIsInFile(canonicalLines, stretch.priorYear)}
+          sourceNote={coweasySourceNote(canonicalLines)}
         />
       ) : null}
 

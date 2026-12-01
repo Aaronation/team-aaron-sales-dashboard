@@ -223,10 +223,6 @@
   line-height: 1.4;
 }
 
-.kpis--year {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .kpis__value--quiet {
   color: var(--ink-soft);
 }
@@ -382,6 +378,10 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-6);
+}
+
+.kpis--year {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .kpis > div {
@@ -1106,7 +1106,7 @@ th button {
     grid-column: 1 / -1;
   }
 
-  .kpis,
+  .kpis:not(.kpis--year),
   .forecast__grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1142,7 +1142,7 @@ th button {
     grid-template-columns: 1fr;
   }
 
-  .kpis,
+  .kpis:not(.kpis--year),
   .forecast__grid {
     grid-template-columns: 1fr;
   }

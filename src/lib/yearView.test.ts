@@ -10,10 +10,15 @@ import {
 import { reconcileFilters } from './filters'
 import type { LineItem, SalesPayload } from './types'
 import {
+  COWEASY_NOTE_MISSING,
+  COWEASY_NOTE_READY,
+  coweasySourceNote,
+  formatPriorYearMoney,
   formatYearDelta,
   initialReviewGrain,
   reviewGrainLabel,
   yearAxisTicks,
+  yearIsInFile,
   yearFollowUpAccounts,
   yearMonthSeries,
   yearSalespersonRows,
@@ -255,6 +260,62 @@ describe('former salesperson rollup', () => {
         items,
       ).salesperson,
     ).toBe('Aaron Chang')
+  })
+})
+
+describe('missing prior year', () => {
+  it('uses an em dash when that year is not in the file, and $0k for a real zero', () => {
+    const onlyThisYear = [line('2026-08-01', 100, { invoice: 'now' })]
+    expect(yearIsInFile(onlyThisYear, 2025)).toBe(false)
+    expect(formatPriorYearMoney(0, false)).toBe('—')
+    expect(formatPriorYearMoney(80, false)).toBe('—')
+
+    const loaded = [
+      line('2026-08-01', 100, { customer: 'Harbour', invoice: 'now' }),
+      line('2025-03-01', 40_000, { customer: 'Other', invoice: 'then' }),
+    ]
+    expect(yearIsInFile(loaded, 2025)).toBe(true)
+    expect(formatPriorYearMoney(0, true)).toBe('$0k')
+    expect(formatPriorYearMoney(40_000, true)).toBe('$40k')
+    const harbour = yearTopCustomers(loaded, yearStretch('2026-11-30')).find((row) => row.name === 'Harbour')
+    expect(harbour).toEqual({ name: 'Harbour', current: 100, prior: 0 })
+    expect(formatPriorYearMoney(harbour?.prior ?? 0, yearIsInFile(loaded, 2025))).toBe('$0k')
+  })
+
+  it('does not treat an excluded 2025 customer as the year being loaded', () => {
+    const excludedOnly = [line('2025-04-01', 90, { customer: '星馳通訊', invoice: 'x' })]
+    expect(yearIsInFile(excludedOnly, 2025)).toBe(false)
+    expect(formatPriorYearMoney(0, yearIsInFile(excludedOnly, 2025))).toBe('—')
+  })
+
+  it('says the Coweasy stretches are not in the app until both are loaded', () => {
+    const seedLike = [line('2026-08-03', 80, { invoice: 'aug' }), line('2026-10-12', 20, { invoice: 'oct' })]
+    expect(coweasySourceNote(seedLike)).toBe(COWEASY_NOTE_MISSING)
+    expect(coweasySourceNote(seedLike)).toBe('2025 and January–April 2026 figures are not in the app yet.')
+
+    const onlyLastYear = [line('2025-06-01', 10, { invoice: 'y' }), line('2026-08-01', 10, { invoice: 'aug' })]
+    expect(coweasySourceNote(onlyLastYear)).toBe(COWEASY_NOTE_MISSING)
+
+    const onlyEarly = [line('2026-02-01', 10, { invoice: 'early' })]
+    expect(coweasySourceNote(onlyEarly)).toBe(COWEASY_NOTE_MISSING)
+
+    const both = [
+      line('2025-06-01', 10, { invoice: 'y' }),
+      line('2026-03-15', 10, { invoice: 'early' }),
+    ]
+    expect(coweasySourceNote(both)).toBe(COWEASY_NOTE_READY)
+    expect(coweasySourceNote(both)).toBe('2025 and January–April 2026 figures are from Coweasy.')
+  })
+
+  it('reads the seed as a missing prior year', () => {
+    const payload = JSON.parse(readFileSync('public/data/sales-line-items.json', 'utf8')) as SalesPayload
+    expect(yearIsInFile(payload.lineItems, 2025)).toBe(false)
+    expect(coweasySourceNote(payload.lineItems)).toBe(COWEASY_NOTE_MISSING)
+    const stretch = yearStretch(reviewWindow('2026-W42')!.throughDate)
+    const totals = yearTotals(payload.lineItems, stretch)
+    expect(formatPriorYearMoney(totals.prior, false)).toBe('—')
+    const customers = yearTopCustomers(payload.lineItems, stretch, 3)
+    expect(customers.every((row) => formatPriorYearMoney(row.prior, false) === '—')).toBe(true)
   })
 })
 
