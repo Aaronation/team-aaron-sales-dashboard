@@ -300,13 +300,42 @@ export function earlyYearInFile(items: LineItem[], year: number): boolean {
   return canonicalizeCustomers(items).some((row) => row.date != null && row.date >= start && row.date <= end)
 }
 
-export const COWEASY_NOTE_READY = '2025 and January–April 2026 figures are from Coweasy.'
 export const COWEASY_NOTE_MISSING = '2025 and January–April 2026 figures are not in the app yet.'
+export const COWEASY_NOTE_EARLY_ONLY =
+  '2025 figures are not in the app yet. January–April 2026 figures are from Coweasy.'
+export const COWEASY_NOTE_PRIOR_ONLY =
+  'January–April 2026 figures are not in the app yet. 2025 figures are from Coweasy.'
+export const COWEASY_NOTE_READY = '2025 and January–April 2026 figures are from Coweasy.'
 
-/** Coweasy wording once both missing stretches are in the file. Until then, say they are not in the app yet. */
+type CoweasyPresence = 'neither' | 'early-only' | 'prior-only' | 'both'
+
+function coweasyPresence(priorYear: boolean, earlyYear: boolean): CoweasyPresence {
+  if (priorYear && earlyYear) return 'both'
+  if (priorYear) return 'prior-only'
+  if (earlyYear) return 'early-only'
+  return 'neither'
+}
+
+function coweasyNoteFor(presence: CoweasyPresence): string {
+  switch (presence) {
+    case 'neither':
+      return COWEASY_NOTE_MISSING
+    case 'early-only':
+      return COWEASY_NOTE_EARLY_ONLY
+    case 'prior-only':
+      return COWEASY_NOTE_PRIOR_ONLY
+    case 'both':
+      return COWEASY_NOTE_READY
+    default: {
+      const neverPresence: never = presence
+      return neverPresence
+    }
+  }
+}
+
+/** Each Coweasy stretch is named on its own when only one of them is in the file. */
 export function coweasySourceNote(items: LineItem[]): string {
-  if (yearIsInFile(items, 2025) && earlyYearInFile(items, 2026)) return COWEASY_NOTE_READY
-  return COWEASY_NOTE_MISSING
+  return coweasyNoteFor(coweasyPresence(yearIsInFile(items, 2025), earlyYearInFile(items, 2026)))
 }
 
 /**

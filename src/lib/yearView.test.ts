@@ -10,7 +10,9 @@ import {
 import { reconcileFilters } from './filters'
 import type { LineItem, SalesPayload } from './types'
 import {
+  COWEASY_NOTE_EARLY_ONLY,
   COWEASY_NOTE_MISSING,
+  COWEASY_NOTE_PRIOR_ONLY,
   COWEASY_NOTE_READY,
   coweasySourceNote,
   formatPriorYearMoney,
@@ -288,16 +290,22 @@ describe('missing prior year', () => {
     expect(formatPriorYearMoney(0, yearIsInFile(excludedOnly, 2025))).toBe('—')
   })
 
-  it('says the Coweasy stretches are not in the app until both are loaded', () => {
+  it('names each Coweasy stretch when only one of them is in the file', () => {
     const seedLike = [line('2026-08-03', 80, { invoice: 'aug' }), line('2026-10-12', 20, { invoice: 'oct' })]
     expect(coweasySourceNote(seedLike)).toBe(COWEASY_NOTE_MISSING)
     expect(coweasySourceNote(seedLike)).toBe('2025 and January–April 2026 figures are not in the app yet.')
 
     const onlyLastYear = [line('2025-06-01', 10, { invoice: 'y' }), line('2026-08-01', 10, { invoice: 'aug' })]
-    expect(coweasySourceNote(onlyLastYear)).toBe(COWEASY_NOTE_MISSING)
+    expect(coweasySourceNote(onlyLastYear)).toBe(COWEASY_NOTE_PRIOR_ONLY)
+    expect(coweasySourceNote(onlyLastYear)).toBe(
+      'January–April 2026 figures are not in the app yet. 2025 figures are from Coweasy.',
+    )
 
     const onlyEarly = [line('2026-02-01', 10, { invoice: 'early' })]
-    expect(coweasySourceNote(onlyEarly)).toBe(COWEASY_NOTE_MISSING)
+    expect(coweasySourceNote(onlyEarly)).toBe(COWEASY_NOTE_EARLY_ONLY)
+    expect(coweasySourceNote(onlyEarly)).toBe(
+      '2025 figures are not in the app yet. January–April 2026 figures are from Coweasy.',
+    )
 
     const both = [
       line('2025-06-01', 10, { invoice: 'y' }),
