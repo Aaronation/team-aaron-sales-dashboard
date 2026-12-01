@@ -24,6 +24,23 @@ export const DEFAULT_SPLITS: Record<string, number> = {
   'Kenny Ma': 0.2,
 }
 
+/** Current team. Anyone else in the lines is a former salesperson. */
+export function isCurrentSalesperson(name: string | null | undefined): boolean {
+  return name != null && DEFAULT_SPLITS[name] != null
+}
+
+/**
+ * Roster names that actually have lines, in roster order.
+ * Departed names stay out of the salesperson filter.
+ */
+export function currentSalespeople(items: LineItem[]): string[] {
+  const present = new Set<string>()
+  for (const row of items) {
+    if (row.salesperson) present.add(row.salesperson)
+  }
+  return Object.keys(DEFAULT_SPLITS).filter((name) => present.has(name))
+}
+
 /** ISO week key: 2026-W41 */
 export function isoWeekKey(isoDate: string): string {
   const d = new Date(isoDate + 'T12:00:00Z')

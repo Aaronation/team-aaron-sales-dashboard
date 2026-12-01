@@ -1,0 +1,224 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { displayCustomer, formatCompactMoney, formatMoney, formatPct } from '../lib/aggregates'
+import { CLAY, GRID, OLIVE, TAUPE } from '../lib/palette'
+import {
+  formatYearDelta,
+  yearAxisTicks,
+  type YearCustomerRow,
+  type YearFollowUpAccount,
+  type YearMonthPoint,
+  type YearRepRow,
+  type YearStretch,
+  type YearTotals,
+} from '../lib/yearView'
+
+type Props = {
+  stretch: YearStretch
+  totals: YearTotals
+  months: YearMonthPoint[]
+  customers: YearCustomerRow[]
+  reps: YearRepRow[]
+  followUp: YearFollowUpAccount[] | null
+  salesperson: string
+}
+
+function yearAxisTick(value: number): string {
+  if (!value) return '0'
+  return formatCompactMoney(value)
+}
+
+function accountCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'account' : 'accounts'}`
+}
+
+function CompareTable({
+  currentLabel,
+  priorLabel,
+  rows,
+}: {
+  currentLabel: string
+  priorLabel: string
+  rows: { id: string; name: string; current: number; prior: number; former?: boolean }[]
+}) {
+  return (
+    <>
+      <div className="compare-head">
+        <span />
+        <span>{currentLabel}</span>
+        <span />
+        <span>{priorLabel}</span>
+      </div>
+      <ul className="compare-list">
+        {rows.map((row) => (
+          <li key={row.id} className={row.former ? 'compare-row is-former' : 'compare-row'}>
+            <span className="compare-name">
+              {row.name}
+              {row.former ? <span className="compare-tag">Left team</span> : null}
+            </span>
+            <span className="compare-now">{formatCompactMoney(row.current)}</span>
+            <span className="compare-slash">/</span>
+            <span className="compare-prior">{formatCompactMoney(row.prior)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export function YearReview({ stretch, totals, months, customers, reps, followUp, salesperson }: Props) {
+  const thisLabel = String(stretch.thisYear)
+  const priorLabel = String(stretch.priorYear)
+  const yoyClass =
+    totals.deltaPct == null
+      ? 'kpis__value'
+      : totals.deltaPct > 0
+        ? 'kpis__value kpis__value--up'
+        : totals.deltaPct < 0
+          ? 'kpis__value kpis__value--down'
+          : 'kpis__value'
+  const chartRows = months.map((month) => ({
+    label: month.label,
+    current: month.current,
+    prior: month.prior,
+  }))
+  const peak = chartRows.reduce((max, row) => Math.max(max, row.current, row.prior), 0)
+  const ticks = yearAxisTicks(peak)
+  const repCaption =
+    salesperson === 'all'
+      ? 'Departed reps stay in the All total so last year is not undercounted. They stay off the current salesperson filter.'
+      : 'This salesperson’s year to date, with last year’s same stretch beside it.'
+
+  return (
+    <section className="year-review" aria-label="Year to date">
+      <p className="year-source">2025 and January–April 2026 figures are from Coweasy.</p>
+      <div className="kpis kpis--year" aria-label="Year scorecard">
+        <div>
+          <p className="kpis__label">{thisLabel} YTD</p>
+          <p className="kpis__value">{formatCompactMoney(totals.current)}</p>
+          <p className="kpis__hint">Through {stretch.throughDate.slice(5)}</p>
+        </div>
+        <div>
+          <p className="kpis__label">{priorLabel} YTD</p>
+          <p className="kpis__value kpis__value--quiet">{formatCompactMoney(totals.prior)}</p>
+          <p className="kpis__hint">Same stretch last year</p>
+        </div>
+        <div>
+          <p className="kpis__label">Year on year</p>
+          <p className={yoyClass}>{totals.deltaPct == null ? '—' : formatPct(totals.deltaPct)}</p>
+          <p className="kpis__hint">{formatYearDelta(totals.delta)}</p>
+        </div>
+      </div>
+
+      <div className="year-panels">
+        <figure className="chart-panel year-panel">
+          <h2>Year to date by month</h2>
+          <p className="year-panel__caption">
+            {thisLabel} in clay, {priorLabel} as the quiet series. Shared scale, not stacked.
+          </p>
+          <ul className="year-legend">
+            <li>
+              <span className="year-legend__swatch" />
+              {thisLabel}
+            </li>
+            <li>
+              <span className="year-legend__swatch year-legend__swatch--prior" />
+              {priorLabel}
+            </li>
+          </ul>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={chartRows} barGap={2} barCategoryGap="28%">
+              <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+              <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 11 }} />
+              <YAxis
+                ticks={ticks}
+                domain={[0, ticks[ticks.length - 1] ?? 0]}
+                tickFormatter={(value) => yearAxisTick(Number(value))}
+                width={52}
+                tick={{ fill: TAUPE, fontSize: 11 }}
+              />
+              <Tooltip formatter={(value) => formatMoney(Number(value))} />
+              <Bar
+                dataKey="prior"
+                name={priorLabel}
+                fill={OLIVE}
+                fillOpacity={0.45}
+                radius={[1, 1, 0, 0]}
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="current"
+                name={thisLabel}
+                fill={CLAY}
+                radius={[1, 1, 0, 0]}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </figure>
+
+        <figure className="chart-panel year-panel">
+          <h2>Top customers</h2>
+          <p className="year-panel__caption">
+            This year’s YTD, with last year as a quiet second figure. No year stack.
+          </p>
+          {customers.length === 0 ? (
+            <p className="monthly__empty">No customers in this year-to-date.</p>
+          ) : (
+            <CompareTable
+              currentLabel={thisLabel}
+              priorLabel={priorLabel}
+              rows={customers.map((row) => ({
+                id: row.name,
+                name: displayCustomer(row.name),
+                current: row.current,
+                prior: row.prior,
+              }))}
+            />
+          )}
+        </figure>
+      </div>
+
+      <figure className="chart-panel year-panel year-panel--reps">
+        <h2>By salesperson</h2>
+        <p className="year-panel__caption">{repCaption}</p>
+        {reps.length === 0 ? (
+          <p className="monthly__empty">No salesperson totals in this stretch.</p>
+        ) : (
+          <CompareTable currentLabel={thisLabel} priorLabel={priorLabel} rows={reps} />
+        )}
+      </figure>
+
+      {followUp != null ? (
+        <figure className="chart-panel year-panel year-panel--follow">
+          <h2>
+            Follow up
+            <span className="follow-up__count">{` · ${accountCountLabel(followUp.length)}`}</span>
+          </h2>
+          <p className="year-panel__caption">Last year’s same YTD window / full last year.</p>
+          {followUp.length === 0 ? (
+            <p className="monthly__empty">No accounts to chase for this year.</p>
+          ) : (
+            <CompareTable
+              currentLabel="Window"
+              priorLabel="Full year"
+              rows={followUp.map((account) => ({
+                id: account.name,
+                name: displayCustomer(account.name),
+                current: account.windowAmount,
+                prior: account.fullYearAmount,
+              }))}
+            />
+          )}
+        </figure>
+      ) : null}
+    </section>
+  )
+}

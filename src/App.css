@@ -83,7 +83,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: var(--space-3) var(--space-4);
   align-items: end;
-  margin-bottom: var(--space-5);
 }
 
 .filters--with-month {
@@ -132,19 +131,29 @@
   white-space: nowrap;
 }
 
-.month-switch {
+.month-switch,
+.view-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 100%;
   height: 2.5rem;
-  min-width: 7.5rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--paper);
   overflow: hidden;
 }
 
-.month-switch button {
+.month-switch {
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  min-width: 7.5rem;
+}
+
+.view-switch {
+  grid-template-columns: 1fr 1fr 1fr;
+  min-width: 16.5rem;
+}
+
+.month-switch button,
+.view-switch button {
   margin: 0;
   padding: 0 0.9rem;
   border: 0;
@@ -159,19 +168,213 @@
   cursor: pointer;
 }
 
-.month-switch button:last-child {
+.month-switch button:last-child,
+.view-switch button:last-child {
   border-right: 0;
 }
 
-.month-switch button.is-selected {
+.month-switch button.is-selected,
+.view-switch button.is-selected {
   background: var(--amber-wash);
   color: var(--ink);
   font-weight: 600;
 }
 
-.month-switch button:disabled {
+.month-switch button:disabled,
+.view-switch button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+.view-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.view-row__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.view-row__note {
+  margin: 0;
+  flex: 1 1 16rem;
+  padding-bottom: 0.45rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.year-source {
+  margin: -0.35rem 0 var(--space-4);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.kpis--year {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kpis__value--quiet {
+  color: var(--ink-soft);
+}
+
+.kpis__value--up {
+  color: var(--up);
+}
+
+.kpis__value--down {
+  color: var(--down);
+}
+
+.year-panels {
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.year-panels > * {
+  min-width: 0;
+}
+
+.year-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.year-panel__caption {
+  margin: 0.35rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.year-panel--reps,
+.year-panel--follow {
+  margin-bottom: var(--space-4);
+}
+
+.year-legend {
+  display: flex;
+  gap: 1rem;
+  margin: 0.7rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.year-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.year-legend__swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--clay);
+}
+
+.year-legend__swatch--prior {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(61, 52, 44, 0.15);
+}
+
+.compare-head,
+.compare-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8ch min-content 8ch;
+  column-gap: 0.22rem;
+  align-items: center;
+}
+
+.compare-head {
+  margin-top: 0.7rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.compare-head span:nth-child(2),
+.compare-head span:nth-child(4) {
+  text-align: right;
+}
+
+.compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compare-row {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-row:last-child {
+  border-bottom: 0;
+}
+
+.compare-name {
+  min-width: 0;
+  padding-right: 0.25rem;
+  overflow-wrap: break-word;
+}
+
+.compare-now,
+.compare-prior,
+.compare-slash {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.compare-now {
+  text-align: right;
+  color: var(--ink);
+}
+
+.compare-slash,
+.compare-prior {
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+.compare-slash {
+  text-align: center;
+}
+
+.compare-row.is-former .compare-name,
+.compare-row.is-former .compare-now,
+.compare-row.is-former .compare-prior {
+  color: var(--ink-soft);
+}
+
+.compare-tag {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 .kpis {
@@ -909,7 +1112,8 @@ th button {
   }
 
   .charts,
-  .monthly__grid {
+  .monthly__grid,
+  .year-panels {
     grid-template-columns: 1fr;
   }
 

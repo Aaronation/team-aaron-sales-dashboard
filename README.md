@@ -12,6 +12,8 @@ Phase 2 adds three things on top of that weekly review:
 
 Phase 3 saves that working set in the browser and adds **Targets and forecast** (monthly target vs MTD, on track / behind, and a working-day run-rate). Kingdee auto-sync stays deferred.
 
+Phase 6 adds a **View** switch under the filter bar: **Week**, **Month**, and **Year**. Week opens by default and keeps this page as it is. Month keeps the month-to-date scorecard, forecast, Achieve by month, Follow up, and the monthly charts. Year compares this year-to-date with the same dates last year. The selected week, and the Month field on a split week, still set that cutoff. Last year is the quieter series. There is no year target. People who are not Aaron, Kelvin, or Kenny stay in the All total as one **Former salesperson** row and stay out of the salesperson list. Follow up on Year appears only for one rep: customers who bought last calendar year and have nothing this year-to-date. 2025 and January–April 2026 are not in the seed. Those figures stay at zero until a Coweasy file is imported. That importer is not in this phase.
+
 ## Run locally
 
 ```bash
@@ -83,6 +85,17 @@ Under the weekly scorecard, **Targets and forecast** shows the review month:
 - **Forecast** — MTD divided by those elapsed working days, times the working days in the month.
 
 October 2026 on the seeded week `2026-W42` is behind: MTD `HK$725,442` against a straight-line `HK$1,155,000`, forecast `HK$2,072,690`. The latest October entry is `2026-10-12`, so the month is 7 of 20 working days.
+
+## Year view
+
+Under the filter bar, **View** is Week, Month, or Year. It is not saved with the review filters. A refresh returns to Week.
+
+1. Leave View on **Week**. The scorecard, forecast, monthly charts, rep board, week charts, and line detail stay as they are now.
+2. Choose **Month**. The month-to-date scorecard, forecast, Achieve by month, Follow up, and the monthly charts stay. The weekly rep board, week charts, and line detail are hidden.
+3. Choose **Year**. The cutoff is the same date the month-to-date view uses. On `2026-W42` that is 10-18, so the chart is January through October. 2025 is `$0k` until older lines are imported. The note under the switch says the 2025 and January–April 2026 figures are from Coweasy.
+4. On a week that spans two months, such as `2026-W49` once that week is in the working set, Nov and Dec still change the year-to-date cutoff (11-30 or 12-06).
+5. On **All reps**, departed names are not in the salesperson list. Their year-to-date is one **Former salesperson** row, marked Left team, and it is included in the All total. The sample export’s Riley Cho is not on the current roster, so after **Load sample export** he stays on the November sell-out pie and moves into that former row on Year.
+6. Choose one salesperson. Follow up lists customers who bought in the previous calendar year and have nothing in this year-to-date. On the seed that list is empty, because 2025 is not loaded. All reps hides Follow up.
 
 ## Stack
 
