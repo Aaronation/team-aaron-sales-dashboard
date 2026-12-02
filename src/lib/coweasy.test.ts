@@ -179,7 +179,8 @@ describe('Coweasy Sales by Customers', () => {
     expect(items.find((row) => row.invoice === 'GAL26-04-30-009')?.date).toBe('2026-04-30')
     expect(items.find((row) => row.invoice === 'GAL26-02-02-001')).toMatchObject({
       salesperson: 'Jovy Lam',
-      productModel: 'PX',
+      productName: 'Cable',
+      productModel: 'PX20',
       totalAmount: 50,
     })
   })

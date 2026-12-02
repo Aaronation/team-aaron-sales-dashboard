@@ -1,4 +1,6 @@
 import { parseFlexibleDate, parseNumber } from './ingest'
+import { KINGDEE_MODEL_SEED } from './kingdeeModelSeed'
+import { resolveProductModel } from './productModel'
 
 /**
  * Coweasy “Sales by Customers (WA)” report.
@@ -129,6 +131,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
   }
 
   const records: Record<string, unknown>[] = []
+  const knownModels = new Map(Object.entries(KINGDEE_MODEL_SEED))
   let samples = 0
   let otherAccounts = 0
   for (let index = headerIndex + 1; index < rows.length; index++) {
@@ -145,7 +148,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
       otherAccounts += 1
       continue
     }
-    const specification = cellText(at(row, 'specification'))
+    const sku = cellText(at(row, 'stock code'))
     records.push({
       source: 'coweasy',
       customerCode: cellText(at(row, 'customer code')) || null,
@@ -154,9 +157,9 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
       invoice: cellText(at(row, 'invoice')) || null,
       department: 'Galaxy',
       salesperson: coweasySalesperson(agent),
-      sku: cellText(at(row, 'stock code')) || null,
+      sku: sku || null,
       productName: cellText(at(row, 'stock description')) || null,
-      productModel: specification || null,
+      productModel: sku ? resolveProductModel(sku, knownModels) : null,
       quantity: parseNumber(at(row, 'qty')),
       unitPrice: parseNumber(at(row, 'unit price(hkd)')),
       totalAmount: at(row, 'total(hkd)'),
