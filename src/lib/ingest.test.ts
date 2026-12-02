@@ -834,7 +834,7 @@ describe('English Kingdee List Data export', () => {
     expect(rows[0]).toMatchObject({
       sku: 'US18UKW',
       productName: '100W GaN white',
-      productModel: 'US18UK',
+      productModel: 'US18',
     })
   })
 

@@ -7,30 +7,55 @@ type ModelLine = {
 }
 
 /**
+ * UK and HK are region tokens in a 产品型号, including when they sit before a finish code.
+ * US18UK → US18, UA18UKGD → UA18GD. A model with neither token is unchanged.
+ */
+export function dropRegionCode(model: string): string {
+  const next = model.replace(/UK/g, '').replace(/HK/g, '')
+  return next || model
+}
+
+/**
+ * Normalize a Kingdee 产品型号 before it is stored or used as a lookup.
+ * KH21D and MFAP26XLY are bad rows in the November file: they join KH21 and MFAP26XL.
+ */
+export function correctProductModel(code: string, rawModel: string): string {
+  if (code === 'KH21D') return 'KH21'
+  if (code === 'MFAP26XLY') return 'MFAP26XL'
+  return dropRegionCode(rawModel)
+}
+
+/**
  * Chart group for a stock code.
- * Exact Code → 产品型号 wins, including the two pairs that are not prefixes.
- * Otherwise the longest known 产品型号 that the code starts with.
- * No match leaves the code itself. This does not strip a color letter on its own.
+ * Exact Code → corrected 产品型号 wins.
+ * Otherwise the longest known corrected model the code starts with and is longer than.
+ * No match leaves the code itself.
  */
 export function resolveProductModel(sku: string, exact: ReadonlyMap<string, string>): string {
   const code = sku.trim()
   if (!code) return code
   const direct = exact.get(code)
-  if (direct) return direct
+  if (direct) return correctProductModel(code, direct)
   let best = ''
-  for (const model of new Set(exact.values())) {
-    if (!model || model.length <= best.length) continue
-    if (code.startsWith(model) && code.length > model.length) best = model
+  for (const model of exact.values()) {
+    const corrected = dropRegionCode(model)
+    if (!corrected || corrected.length <= best.length) continue
+    if (code.startsWith(corrected) && code.length > corrected.length) best = corrected
   }
+  if (code === 'KH21D') return 'KH21'
+  if (code === 'MFAP26XLY') return 'MFAP26XL'
   return best || code
 }
 
-/** November seed, then Kingdee lines already in the working set. Coweasy rows are not a source. */
+/** November seed after region and bad-row corrections, then Kingdee lines already loaded. */
 export function productModelMap(lines: readonly ModelLine[]): Map<string, string> {
-  const exact = new Map<string, string>(Object.entries(KINGDEE_MODEL_SEED))
+  const exact = new Map<string, string>()
+  for (const [code, model] of Object.entries(KINGDEE_MODEL_SEED)) {
+    exact.set(code, correctProductModel(code, model))
+  }
   for (const row of lines) {
     if (row.source === 'coweasy' || !row.sku || !row.productModel) continue
-    exact.set(row.sku, row.productModel)
+    exact.set(row.sku, correctProductModel(row.sku, row.productModel))
   }
   return exact
 }

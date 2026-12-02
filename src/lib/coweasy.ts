@@ -1,6 +1,5 @@
 import { parseFlexibleDate, parseNumber } from './ingest'
-import { KINGDEE_MODEL_SEED } from './kingdeeModelSeed'
-import { resolveProductModel } from './productModel'
+import { productModelMap, resolveProductModel } from './productModel'
 
 /**
  * Coweasy “Sales by Customers (WA)” report.
@@ -131,7 +130,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
   }
 
   const records: Record<string, unknown>[] = []
-  const knownModels = new Map(Object.entries(KINGDEE_MODEL_SEED))
+  const knownModels = productModelMap([])
   let samples = 0
   let otherAccounts = 0
   for (let index = headerIndex + 1; index < rows.length; index++) {

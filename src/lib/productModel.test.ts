@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeImportedItems } from './ingest'
 import { KINGDEE_MODEL_SEED } from './kingdeeModelSeed'
-import { productModelMap, resolveProductModel } from './productModel'
+import { correctProductModel, productModelMap, resolveProductModel } from './productModel'
 import type { LineItem } from './types'
 
 const seed = new Map(Object.entries(KINGDEE_MODEL_SEED))
@@ -38,26 +38,49 @@ describe('Kingdee product model map', () => {
     expect(resolveProductModel('US18AUKB', seed)).toBe('US18A')
     expect(resolveProductModel('US18AUKE', seed)).toBe('US18A')
     expect(resolveProductModel('US18AUKW', seed)).toBe('US18A')
-    expect(resolveProductModel('US18UKW', seed)).toBe('US18UK')
+    expect(resolveProductModel('US18UKW', seed)).toBe('US18')
     expect(resolveProductModel('IP132HKW', seed)).toBe('IP132')
     expect(resolveProductModel('IP132HKD', seed)).toBe('IP132')
-    expect(resolveProductModel('US6UKW', seed)).toBe('US6UK')
-    expect(resolveProductModel('AP7SAUKW', seed)).toBe('AP7SAUK')
-    expect(resolveProductModel('KH21D', seed)).toBe('KH20')
-    expect(resolveProductModel('MFAP26XLY', seed)).toBe('MRAP26XL')
+    expect(resolveProductModel('BS6HKB', seed)).toBe('BS6')
+    expect(resolveProductModel('US6UKW', seed)).toBe('US6')
+    expect(resolveProductModel('US6UKE', seed)).toBe('US6')
+    expect(resolveProductModel('AP7SAUKW', seed)).toBe('AP7SA')
+    expect(resolveProductModel('US20UKW', seed)).toBe('US20')
+    expect(resolveProductModel('US20UKSW', seed)).toBe('US20')
+    expect(resolveProductModel('US25UKW', seed)).toBe('US25')
+    expect(resolveProductModel('US25UKSW', seed)).toBe('US25')
+    expect(resolveProductModel('UA18UKGDG', seed)).toBe('UA18GD')
+    expect(resolveProductModel('UA18UKGDR', seed)).toBe('UA18GD')
+    expect(resolveProductModel('UA21UKGDG', seed)).toBe('UA21GD')
+    expect(resolveProductModel('UA21UKW', seed)).toBe('UA21')
+    expect(resolveProductModel('KH21D', seed)).toBe('KH21')
+    expect(resolveProductModel('KH20D', seed)).toBe('KH20')
+    expect(resolveProductModel('KH20L', seed)).toBe('KH20')
+    expect(resolveProductModel('KH20M', seed)).toBe('KH20')
+    expect(resolveProductModel('KH20BR', seed)).toBe('KH20B')
+    expect(resolveProductModel('MFAP26XLY', seed)).toBe('MFAP26XL')
+    expect(resolveProductModel('MFAP26XLD', seed)).toBe('MFAP26XL')
+    expect(resolveProductModel('MFAP26XLR', seed)).toBe('MFAP26XL')
     expect(resolveProductModel('AP13LX', seed)).toBe('AP13LX')
     expect(resolveProductModel('AP6SLX', seed)).toBe('AP6SLX')
   })
 
-  it('joins an unlisted color only onto the longest known model', () => {
-    expect(resolveProductModel('US18UKE', seed)).toBe('US18UK')
+  it('joins an unlisted color only onto the longest corrected model', () => {
+    expect(resolveProductModel('US18UKE', seed)).toBe('US18')
     const partial = new Map<string, string>([
       ['US18AUKW', 'US18A'],
       ['OTHER', 'US18'],
+      ['US18UKW', 'US18UK'],
     ])
     expect(resolveProductModel('US18AUKE', partial)).toBe('US18A')
+    expect(resolveProductModel('US18UKE', partial)).toBe('US18')
     const kh = new Map<string, string>([['KH20D', 'KH20']])
-    expect(resolveProductModel('KH21D', kh)).toBe('KH21D')
+    expect(resolveProductModel('KH21D', kh)).toBe('KH21')
+    expect(resolveProductModel('KH20D', kh)).toBe('KH20')
+    expect(correctProductModel('KH21D', 'KH20')).toBe('KH21')
+    expect(correctProductModel('MFAP26XLY', 'MRAP26XL')).toBe('MFAP26XL')
+    expect(correctProductModel('US18UKW', 'US18UK')).toBe('US18')
+    expect(correctProductModel('UA18UKGDG', 'UA18UKGD')).toBe('UA18GD')
   })
 
   it('leaves a code with no exact or prefix match as itself', () => {
@@ -71,9 +94,9 @@ describe('Kingdee product model map', () => {
       line('US18UKW', 'SHOULD-NOT-USE', 'coweasy'),
       line('FRESH1', 'FRESH', 'import'),
     ])
-    expect(map.get('KH21D')).toBe('KH20')
-    expect(map.get('US18UKE')).toBe('US18UK')
-    expect(map.get('US18UKW')).toBe('US18UK')
+    expect(map.get('KH21D')).toBe('KH21')
+    expect(map.get('US18UKE')).toBe('US18')
+    expect(map.get('US18UKW')).toBe('US18')
     expect(map.get('FRESH1')).toBe('FRESH')
     expect(resolveProductModel('FRESH1W', map)).toBe('FRESH')
 

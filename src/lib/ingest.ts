@@ -1,5 +1,5 @@
 import type { LineItem } from './types'
-import { applyCoweasyProductModels } from './productModel'
+import { applyCoweasyProductModels, correctProductModel } from './productModel'
 import { WGAL_PARTNER_ALIASES, excludeCustomers } from './partnerAliases'
 
 /**
@@ -418,8 +418,13 @@ function recordToLineItem(
 
   const parts = calendarParts(date)
   const productName = textValue(record.productName)
+  const source = textValue(record.source) ?? sourceDefault
+  const sku = textValue(record.sku)
+  const rawModel = textValue(record.productModel)
+  const productModel =
+    rawModel && source !== 'coweasy' ? correctProductModel(sku ?? '', rawModel) : rawModel
   return {
-    source: textValue(record.source) ?? sourceDefault,
+    source,
     invoice,
     tradingPartner,
     customer,
@@ -430,8 +435,8 @@ function recordToLineItem(
     day: parts.day,
     department: textValue(record.department),
     salesperson: textValue(record.salesperson),
-    sku: textValue(record.sku),
-    productModel: textValue(record.productModel),
+    sku,
+    productModel,
     category: textValue(record.category),
     quantity,
     unitPrice,
