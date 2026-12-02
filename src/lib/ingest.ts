@@ -1,6 +1,6 @@
 import type { LineItem } from './types'
 import { applyCoweasyProductModels, correctProductModel } from './productModel'
-import { WGAL_PARTNER_ALIASES, excludeCustomers } from './partnerAliases'
+import { WGAL_PARTNER_ALIASES, excludeCustomers, preferredCustomerName } from './partnerAliases'
 
 /**
  * Turn tabular records into dashboard line items.
@@ -547,15 +547,20 @@ export function buildPartnerAliases(items: LineItem[]): Map<string, string> {
   return aliases
 }
 
-/** Prefer the known alias when customer is empty or still the raw 往来单位 string. */
+/**
+ * Prefer the known short label when customer is empty, still the raw 往来单位
+ * string, or (with no trading partner) is itself a wGAL long name.
+ */
 export function applyPartnerAlias(row: LineItem, aliases: Map<string, string>): LineItem {
   const partner = row.tradingPartner?.trim()
-  if (!partner) return row
-  const alias = aliases.get(partner)
-  if (!alias) return row
-  if (!row.customer || row.customer === partner) {
-    if (row.customer === alias) return row
-    return { ...row, customer: alias }
+  const partnerAlias = partner ? (aliases.get(partner) ?? preferredCustomerName(partner)) : null
+  if (partnerAlias && (!row.customer || row.customer === partner) && row.customer !== partnerAlias) {
+    return { ...row, customer: partnerAlias }
+  }
+  const customer = row.customer?.trim()
+  if (!partner && customer) {
+    const fromName = preferredCustomerName(customer)
+    if (fromName && fromName !== customer) return { ...row, customer: fromName }
   }
   return row
 }

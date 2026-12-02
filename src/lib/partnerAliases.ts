@@ -183,6 +183,11 @@ function whitespaceCaseKey(name: string): string {
 }
 
 const aliasLabelByKey = new Map<string, string>()
+for (const [partner, label] of Object.entries(WGAL_PARTNER_ALIASES)) {
+  const key = whitespaceCaseKey(partner)
+  if (!key || key === whitespaceCaseKey(label)) continue
+  aliasLabelByKey.set(key, label)
+}
 for (const group of CUSTOMER_ALIAS_GROUPS) {
   aliasLabelByKey.set(whitespaceCaseKey(group.label), group.label)
   for (const name of group.names) aliasLabelByKey.set(whitespaceCaseKey(name), group.label)
@@ -215,7 +220,8 @@ function exclusionKey(name: string): string {
 /**
  * Identity for customer labels. Whitespace, including full-width spaces, and
  * letter case do not make a second customer. Named alias groups, such as CTM,
- * share one key. "Something" and "Something Limited" stay apart.
+ * and the wGAL Trading Partner → short name pairs share one key.
+ * "Something" and "Something Limited" stay apart.
  */
 export function customerMatchKey(name: string): string {
   const base = whitespaceCaseKey(name)
@@ -225,6 +231,13 @@ export function customerMatchKey(name: string): string {
 
 function aliasLabel(name: string): string | null {
   return aliasLabelByKey.get(whitespaceCaseKey(name)) ?? null
+}
+
+/** Short dashboard label when this string is a known wGAL or named alias. */
+export function preferredCustomerName(name: string): string | null {
+  const label = aliasLabel(name)
+  if (!label || label === name.trim()) return null
+  return label
 }
 
 export function isExcludedCustomer(name: string | null | undefined): boolean {

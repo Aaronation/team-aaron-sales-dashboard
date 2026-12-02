@@ -292,6 +292,16 @@ describe('Coweasy Sales by Customers', () => {
     expect(coweasySalesperson('S002 Davy')).toBe('Davy')
     expect(coweasySalesperson('S014 Jovy Lam')).toBe('Jovy Lam')
     expect(coweasySalesperson('S013 Exhibition')).toBe('Exhibition')
+    const named = coweasyRecordsFromMatrix(
+      report([
+        line({ customer: '駿業電腦用品公司 Vision computer', invoice: 'GAL26-01-07-001' }),
+        line({
+          customer: 'Aeon Store (Hong Kong) Co. Limited 永旺 (香港) 百貨有限公司',
+          invoice: 'GAL26-01-07-002',
+        }),
+      ]),
+    )
+    expect(named.records.map((row) => row.customer)).toEqual(['Vision', 'Aeon'])
     expect(coweasySalesperson('009 sample')).toBe('sample')
   })
 

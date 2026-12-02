@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { asp, filterItems, groupBy, monthlyTotals, sumRevenue, uniqueCustomers } from './aggregates'
 import { customerWorkingDayMom, followUpAccounts } from './chartSeries'
+import { yearStretch, yearTopCustomers } from './yearView'
 import { ingestRecords, mergeImportedItems } from './ingest'
 import {
   WGAL_PARTNER_ALIASES,
@@ -49,6 +50,12 @@ describe('customer whitespace and case identity', () => {
     expect(customerMatchKey('  節拍')).toBe(customerMatchKey('節拍'))
     expect(customerMatchKey('Something')).not.toBe(customerMatchKey('Something Limited'))
     expect(customerMatchKey('Vision')).not.toBe(customerMatchKey('Vision computer'))
+    expect(customerMatchKey('Vision')).toBe(
+      customerMatchKey('駿業電腦用品公司 Vision computer'),
+    )
+    expect(customerMatchKey('Aeon')).toBe(
+      customerMatchKey('Aeon Store (Hong Kong) Co. Limited 永旺 (香港) 百貨有限公司'),
+    )
   })
 
   it('prefers the readable spaced label when both forms exist', () => {
@@ -138,6 +145,35 @@ describe('customer whitespace and case identity', () => {
       { name: 'Something Limited', priorMonth: 7, priorWindow: 7 },
     ])
     expect(WGAL_PARTNER_ALIASES['澳門電訊股份有限公司']).toBe('CTM')
+  })
+
+  it('groups the full Coweasy Vision and Aeon names with the short dashboard labels', () => {
+    const vision = '駿業電腦用品公司 Vision computer'
+    const aeon = 'Aeon Store (Hong Kong) Co. Limited 永旺 (香港) 百貨有限公司'
+    const items = [
+      line('2026-10-06', 40, 'Vision', { invoice: 'v1' }),
+      line('2026-10-08', 60, vision, { invoice: 'v2' }),
+      line('2026-10-09', 15, 'Aeon', { invoice: 'a1' }),
+      line('2026-10-10', 25, aeon, { invoice: 'a2' }),
+      line('2026-01-15', 7, vision, { invoice: 'v0' }),
+    ]
+    const named = canonicalizeCustomers(items)
+    expect(named.filter((row) => row.customer === 'Vision').map((row) => row.invoice).sort()).toEqual([
+      'v0',
+      'v1',
+      'v2',
+    ])
+    expect(named.filter((row) => row.customer === 'Aeon')).toHaveLength(2)
+    const mom = customerWorkingDayMom(items, '2026-10', '2026-10-18')
+    const visionBar = mom.bars.find((bar) => bar.name === 'Vision')
+    const aeonBar = mom.bars.find((bar) => bar.name === 'Aeon')
+    expect(visionBar?.current).toBe(100)
+    expect(aeonBar?.current).toBe(40)
+    expect(mom.bars.filter((bar) => bar.name === vision || bar.name === aeon)).toEqual([])
+    const year = yearTopCustomers(items, yearStretch('2026-11-30'))
+    expect(year.find((row) => row.name === 'Vision')).toEqual({ name: 'Vision', current: 107, prior: 0 })
+    expect(year.find((row) => row.name === 'Aeon')).toEqual({ name: 'Aeon', current: 40, prior: 0 })
+    expect(year.some((row) => row.name === vision || row.name === aeon)).toBe(false)
   })
 
   it('finds either YOHO spelling from search and leaves the wGAL map in place', () => {

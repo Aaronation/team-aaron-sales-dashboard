@@ -1,4 +1,5 @@
 import { parseFlexibleDate, parseNumber } from './ingest'
+import { preferredCustomerName } from './partnerAliases'
 import { productModelMap, resolveProductModel } from './productModel'
 
 /**
@@ -59,6 +60,12 @@ export function isMomaxTechnologyCustomer(name: string): boolean {
 
 function isReturnAccount(account: string): boolean {
   return /return/i.test(account)
+}
+
+function storedCustomerName(name: string): string | null {
+  const text = name.trim()
+  if (!text) return null
+  return preferredCustomerName(text) ?? text
 }
 
 /** 銷售-各展覽會(一) and later variants such as (二), plus an English Exhibition account. */
@@ -178,7 +185,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
     records.push({
       source: 'coweasy',
       customerCode: cellText(at(row, 'customer code')) || null,
-      customer: cellText(at(row, 'customer name')) || null,
+      customer: storedCustomerName(cellText(at(row, 'customer name'))),
       date: at(row, 'date'),
       invoice: cellText(at(row, 'invoice')) || null,
       department: 'Galaxy',
