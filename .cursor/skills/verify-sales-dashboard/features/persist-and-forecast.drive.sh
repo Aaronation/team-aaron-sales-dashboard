@@ -45,6 +45,7 @@ V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 "${V[@]}" expect-text --text "Working set saved in this browser." --scope "Import raw data"
 "${V[@]}" expect-text --text "sample-kingdee-import.csv" --scope role:contentinfo
 "${V[@]}" expect-absent --text "bundled seed" --scope role:contentinfo
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" expect-row --scope "Monthly sales" --row "Nov 2026" --text 'HK$30,000'
 "${V[@]}" expect-text --text 'HK$100,800' --scope "Targets and forecast"
 "${V[@]}" expect-text --text "Behind" --exact --scope "Targets and forecast"
@@ -58,12 +59,14 @@ V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 "${V[@]}" expect-absent --text "Working set saved in this browser." --scope "Import raw data"
 "${V[@]}" expect-value --label "Review week" --value 2026-W42
 "${V[@]}" expect-text --text "bundled seed" --scope role:contentinfo
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" expect-absent --text "Nov 2026" --scope "Monthly sales"
 
 "${V[@]}" open
 "${V[@]}" expect-absent --text "Restored the bundled seed data."
 "${V[@]}" expect-value --label "Review week" --value 2026-W42
 "${V[@]}" expect-text --text "bundled seed" --scope role:contentinfo
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" expect-absent --text "Nov 2026" --scope "Monthly sales"
 "${V[@]}" expect-absent --text "Working set saved in this browser." --scope "Import raw data"
 "${V[@]}" expect-text --text 'HK$2,072,690' --scope "Targets and forecast"
@@ -78,6 +81,7 @@ V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 "${V[@]}" expect-exact --scope css:.hero__week --text "2026-W46 · 11-09 → 11-15"
 "${V[@]}" expect-text --text "Replaced dashboard data with 5 rows from sample-kingdee-import.csv (2026-11-02 → 2026-11-12)." --scope "Import raw data"
 "${V[@]}" expect-text --text "Working set saved in this browser." --scope "Import raw data"
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" expect-row --scope "Monthly sales" --row "Nov 2026" --text 'HK$30,000'
 "${V[@]}" expect-text --text "No Oct 2026 lines are loaded" --scope "Monthly sales"
 "${V[@]}" expect-absent --text "Oct 2026 · review month" --scope "Monthly sales"
@@ -90,5 +94,6 @@ V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 "${V[@]}" click --role button --name "Reset to seed"
 "${V[@]}" expect-text --text "Restored the bundled seed data." --scope "Import raw data"
 "${V[@]}" expect-text --text "bundled seed" --scope role:contentinfo
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" expect-absent --text "Nov 2026" --scope "Monthly sales"
 "${V[@]}" expect-value --label "Review week" --value 2026-W42

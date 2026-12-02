@@ -60,6 +60,7 @@ import { ALL_REPS_SKU_BAR, customerBarColor } from './lib/palette'
 import { mergeImportedItems, type ImportMode } from './lib/ingest'
 import { canonicalizeCustomers } from './lib/partnerAliases'
 import { readImportFile, type LoadedImport } from './lib/readImportFile'
+import { reviewSurface } from './lib/reviewSurface'
 import type { Filters, LineItem, SalesPayload } from './lib/types'
 import {
   browserWorkingSetStore,
@@ -200,9 +201,11 @@ export default function App() {
   const priorStart = selectedRange ? samePeriodLastMonth(selectedRange).start : null
   const priorEnd = selectedRange ? samePeriodLastMonth(selectedRange).end : null
   const throughDate = review?.throughDate ?? null
-  const showPeriod = grain === 'week' || grain === 'month'
-  const showWeekDetail = grain === 'week'
-  const showYear = grain === 'year'
+  const surface = reviewSurface(grain)
+  const showPeriod = surface.scorecard
+  const showWeekDetail = surface.weekDetail
+  const showMonth = surface.monthly
+  const showYear = surface.year
   const workingDays = useMemo(
     () =>
       reviewMonth && throughDate
@@ -241,29 +244,29 @@ export default function App() {
 
   const shareMonthKey = review?.monthKey ?? null
   const dayComparison = useMemo(
-    () => (showPeriod && shareMonthKey ? monthDailyComparison(monthScoped, shareMonthKey) : null),
-    [monthScoped, shareMonthKey, showPeriod],
+    () => (showMonth && shareMonthKey ? monthDailyComparison(monthScoped, shareMonthKey) : null),
+    [monthScoped, shareMonthKey, showMonth],
   )
   const customerMom = useMemo(
     () =>
-      showPeriod && shareMonthKey && throughDate
+      showMonth && shareMonthKey && throughDate
         ? customerWorkingDayMom(monthScoped, shareMonthKey, throughDate)
         : null,
-    [monthScoped, shareMonthKey, showPeriod, throughDate],
+    [monthScoped, shareMonthKey, showMonth, throughDate],
   )
   const followUp = useMemo(
     () =>
-      showPeriod && filters && shareMonthKey && throughDate
+      showMonth && filters && shareMonthKey && throughDate
         ? followUpAccounts(monthScoped, shareMonthKey, throughDate, filters.salesperson)
         : null,
-    [filters, monthScoped, shareMonthKey, showPeriod, throughDate],
+    [filters, monthScoped, shareMonthKey, showMonth, throughDate],
   )
   const modelStacks = useMemo(
     () =>
-      showPeriod && shareMonthKey && throughDate
+      showMonth && shareMonthKey && throughDate
         ? modelRepStacks(monthScoped, shareMonthKey, throughDate)
         : { series: [], bars: [] },
-    [monthScoped, shareMonthKey, showPeriod, throughDate],
+    [monthScoped, shareMonthKey, showMonth, throughDate],
   )
   const weekInvoices = useMemo(
     () => (showWeekDetail ? invoiceCountsBy(thisWeek, (row) => row.salesperson) : new Map<string, number>()),
@@ -286,15 +289,15 @@ export default function App() {
   }, [shareMonthKey, showPeriod, teamLines])
   const shares = useMemo(() => (showPeriod ? sellOutShares(shareRows) : []), [shareRows, showPeriod])
   const repRows = useMemo(
-    () => (showPeriod ? repMonthAchievements(teamLines) : []),
-    [showPeriod, teamLines],
+    () => (showMonth ? repMonthAchievements(teamLines) : []),
+    [showMonth, teamLines],
   )
   const mtdByRep = useMemo(
     () =>
-      showPeriod
+      showMonth
         ? new Map(groupBy(mtd, (row) => row.salesperson || 'Unassigned').map((row) => [row.name, row.asp]))
         : new Map<string, number | null>(),
-    [mtd, showPeriod],
+    [mtd, showMonth],
   )
 
   const throughKey = throughDate ?? ''
@@ -455,9 +458,9 @@ export default function App() {
           <p className="hero__lede">
             Pick a review week, then compare it to the{' '}
             <strong>same calendar dates last month</strong> (MoM). Scan reps and
-            movers, then open line detail. Monthly totals and each rep’s sell-out
-            share sit under the scorecard, with target pace and a working-day
-            forecast beside it. Seeded from the Team Aaron Excel
+            movers, then open line detail. The monthly charts and lists are on
+            Month. Target pace and a working-day forecast sit beside the
+            scorecard. Seeded from the Team Aaron Excel
             examples ({dataFrom} → {dataTo}). Currency: HKD.
           </p>
         </div>
@@ -525,7 +528,7 @@ export default function App() {
         />
       ) : null}
 
-      {grain === 'week' || grain === 'month' ? (
+      {surface.scorecard ? (
         <>
           <KpiRow
             weekLabel={filters.weekKey}
@@ -550,7 +553,7 @@ export default function App() {
             holidaysLoaded={workingDays.holidaysLoaded}
           />
 
-          {selectedRange && monthForecast ? (
+          {surface.forecast && selectedRange && monthForecast ? (
             <ForecastPanel
               monthLabel={formatMonthLabel(monthKey)}
               targetLabel={pacedTarget.label}
@@ -559,25 +562,27 @@ export default function App() {
             />
           ) : null}
 
-          <MonthlySales
-            months={months}
-            activeMonthKey={shareMonthKey}
-            shares={shares}
-            shareLabel={shareMonthKey ? formatMonthLabel(shareMonthKey) : 'All loaded months'}
-            scopeNote={monthlyScopeNote(filters)}
-            showTarget={filters.salesperson === 'all'}
-            repRows={repRows}
-            dayComparison={dayComparison}
-            customerMom={customerMom}
-            followUp={followUp}
-            modelStacks={modelStacks}
-            mtdThroughLabel={throughDate ? throughDate.slice(5) : null}
-            salesperson={filters.salesperson}
-            teamMtdAsp={mtdAsp}
-            mtdAspByRep={mtdByRep}
-          />
+          {surface.monthly ? (
+            <MonthlySales
+              months={months}
+              activeMonthKey={shareMonthKey}
+              shares={shares}
+              shareLabel={shareMonthKey ? formatMonthLabel(shareMonthKey) : 'All loaded months'}
+              scopeNote={monthlyScopeNote(filters)}
+              showTarget={filters.salesperson === 'all'}
+              repRows={repRows}
+              dayComparison={dayComparison}
+              customerMom={customerMom}
+              followUp={followUp}
+              modelStacks={modelStacks}
+              mtdThroughLabel={throughDate ? throughDate.slice(5) : null}
+              salesperson={filters.salesperson}
+              teamMtdAsp={mtdAsp}
+              mtdAspByRep={mtdByRep}
+            />
+          ) : null}
 
-          {grain === 'week' ? (
+          {surface.weekDetail ? (
             <>
               <RepBoard rows={bySp} invoiceCounts={weekInvoices} />
 
