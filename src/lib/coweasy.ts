@@ -42,6 +42,21 @@ function isSampleAgent(agent: string): boolean {
   return agent.replace(/\s+/g, ' ').trim().toLowerCase() === '009 sample'
 }
 
+const LEGAL_TAIL =
+  /(?:\s*[(（][^)）]*[)）]|\s*,?\s*(?:company\s+limited|co\.?,?\s*ltd\.?|limited|ltd\.?|inc\.?|company)|有限公司|股份有限公司)\s*$/i
+
+/** Momax’s own account, including the “Technolgy” typo and a trailing (HK) Ltd. */
+export function isMomaxTechnologyCustomer(name: string): boolean {
+  let text = name.normalize('NFKC').trim()
+  let previous = ''
+  while (text && text !== previous) {
+    previous = text
+    text = text.replace(LEGAL_TAIL, '').trim()
+  }
+  const key = text.replace(/\s+/g, ' ').toLowerCase()
+  return key === 'momax technology' || key === 'momax technolgy'
+}
+
 function isReturnAccount(account: string): boolean {
   return /return/i.test(account)
 }
@@ -132,6 +147,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
   const records: Record<string, unknown>[] = []
   const knownModels = productModelMap([])
   let samples = 0
+  let momaxHouse = 0
   let otherAccounts = 0
   for (let index = headerIndex + 1; index < rows.length; index++) {
     const row = rows[index] ?? []
@@ -140,6 +156,10 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
     const agent = cellText(at(row, 'agent'))
     if (isSampleAgent(agent)) {
       samples += 1
+      continue
+    }
+    if (isMomaxTechnologyCustomer(cellText(at(row, 'customer name')))) {
+      momaxHouse += 1
       continue
     }
     const account = cellText(at(row, 'account'))
@@ -169,6 +189,11 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
   if (samples > 0) {
     warnings.push(
       `Skipped ${samples} sample line${samples === 1 ? '' : 's'} (Agent 009 sample).`,
+    )
+  }
+  if (momaxHouse > 0) {
+    warnings.push(
+      `Skipped ${momaxHouse} Momax Technology line${momaxHouse === 1 ? '' : 's'}.`,
     )
   }
   if (otherAccounts > 0) {

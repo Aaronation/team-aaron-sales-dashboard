@@ -226,7 +226,7 @@ export const KINGDEE_MODEL_SEED: Readonly<Record<string, string>> = {
   "KH19D": "KH19",
   "KH19M": "KH19",
   "KH19R": "KH19",
-  "KH20BR": "KH20B",
+  "KH20BR": "KH20",
   "KH20D": "KH20",
   "KH20L": "KH20",
   "KH20M": "KH20",

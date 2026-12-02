@@ -17,10 +17,11 @@ export function dropRegionCode(model: string): string {
 
 /**
  * Normalize a Kingdee 产品型号 before it is stored or used as a lookup.
- * KH21D and MFAP26XLY are bad rows in the November file: they join KH21 and MFAP26XL.
+ * KH21D joins KH21, KH20BR joins KH20 (Kingdee stored KH20B), and MFAP26XLY joins MFAP26XL.
  */
 export function correctProductModel(code: string, rawModel: string): string {
   if (code === 'KH21D') return 'KH21'
+  if (code === 'KH20BR') return 'KH20'
   if (code === 'MFAP26XLY') return 'MFAP26XL'
   return dropRegionCode(rawModel)
 }
@@ -43,6 +44,7 @@ export function resolveProductModel(sku: string, exact: ReadonlyMap<string, stri
     if (code.startsWith(corrected) && code.length > corrected.length) best = corrected
   }
   if (code === 'KH21D') return 'KH21'
+  if (code === 'KH20BR') return 'KH20'
   if (code === 'MFAP26XLY') return 'MFAP26XL'
   return best || code
 }

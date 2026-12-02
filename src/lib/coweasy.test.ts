@@ -7,6 +7,7 @@ import {
   coweasySalesperson,
   galaxyDepartmentLabel,
   isCoweasyMatrix,
+  isMomaxTechnologyCustomer,
 } from './coweasy'
 import { ingestRecords, mergeImportedItems } from './ingest'
 import { canonicalizeCustomers } from './partnerAliases'
@@ -183,6 +184,48 @@ describe('Coweasy Sales by Customers', () => {
       productModel: 'PX20',
       totalAmount: 50,
     })
+  })
+
+  it('drops Momax Technology, including the Technolgy typo, and keeps other Technology customers', () => {
+    expect(isMomaxTechnologyCustomer('Momax Technolgy (HK) Ltd')).toBe(true)
+    expect(isMomaxTechnologyCustomer('Momax Technology Limited')).toBe(true)
+    expect(isMomaxTechnologyCustomer('MOMAX TECHNOLOGY')).toBe(true)
+    expect(isMomaxTechnologyCustomer('恒逸科技 Hang Yat Technology')).toBe(false)
+    expect(isMomaxTechnologyCustomer('Domain Computer Technology')).toBe(false)
+    const table = coweasyRecordsFromMatrix(
+      report([
+        line({
+          customer: 'Momax Technolgy (HK) Ltd',
+          code: 'A00470',
+          invoice: 'GAL26-11-04-005',
+          date: '04/11/2026',
+          agent: 'S008 admin',
+          qty: 2,
+          price: 100,
+          total: 200,
+        }),
+        line({
+          customer: '恒逸科技 Hang Yat Technology',
+          code: 'HY01',
+          invoice: 'GAL26-11-06-001',
+          date: '06/11/2026',
+          agent: 'S009 Aaron',
+          total: 80,
+        }),
+        line({
+          customer: 'Domain Computer Technology',
+          code: 'DC01',
+          invoice: 'GAL26-11-06-002',
+          date: '06/11/2026',
+          agent: 'S001 Yan',
+          total: 40,
+        }),
+      ]),
+    )
+    expect(table.warnings.join(' ')).toContain('Skipped 1 Momax Technology line')
+    const items = ingestRecords(table.records, { source: 'coweasy' }).lineItems
+    expect(items.map((row) => row.customer)).toEqual(['恒逸科技 Hang Yat Technology', 'Domain Computer Technology'])
+    expect(items.some((row) => row.invoice === 'GAL26-11-04-005')).toBe(false)
   })
 
   it('maps Aaron onto the roster and leaves the other agents as former names', () => {
