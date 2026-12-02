@@ -274,6 +274,155 @@ export function yearFollowUpAccounts(
     }))
 }
 
+export type YearSummary = {
+  totals: YearTotals
+  months: YearMonthPoint[]
+  customers: YearCustomerRow[]
+  reps: YearRepRow[]
+  followUp: YearFollowUpAccount[] | null
+}
+
+/**
+ * Year scorecard in one walk. Totals, months, and top customers use `items`
+ * as given. Pass the salesperson’s own lines when a rep is selected.
+ */
+export function yearSummaryFor(items: LineItem[], stretch: YearStretch, salesperson: string): YearSummary {
+  const named = canonicalizeCustomers(items)
+  const lastMonth = Number(stretch.thisEnd.slice(5, 7))
+  const fullStart = `${stretch.priorYear}-01-01`
+  const fullEnd = `${stretch.priorYear}-12-31`
+  const thisYear = String(stretch.thisYear)
+  const priorYear = String(stretch.priorYear)
+  let current = 0
+  let prior = 0
+  const currentMonths = Array.from({ length: lastMonth }, () => 0)
+  const priorMonths = Array.from({ length: lastMonth }, () => 0)
+  const customerCurrent = new Map<string, number>()
+  const customerPrior = new Map<string, number>()
+  const repTotals = new Map<string, { current: number; prior: number }>()
+  const followCurrent = salesperson === 'all' ? null : new Map<string, number>()
+  const followWindow = salesperson === 'all' ? null : new Map<string, number>()
+  const followFull = salesperson === 'all' ? null : new Map<string, number>()
+
+  for (const row of named) {
+    if (!row.date) continue
+    const amount = row.totalAmount || 0
+    const side = sideFor(row.date, stretch)
+    if (side === 'current') current += amount
+    else if (side === 'prior') prior += amount
+    if (side) {
+      const month = Number(row.date.slice(5, 7))
+      if (month >= 1 && month <= lastMonth) {
+        const year = row.date.slice(0, 4)
+        if (side === 'current' && year === thisYear) currentMonths[month - 1] += amount
+        else if (side === 'prior' && year === priorYear) priorMonths[month - 1] += amount
+      }
+      const name = row.salesperson || 'Unassigned'
+      if (salesperson === 'all' || name === salesperson) {
+        const cell = repTotals.get(name) ?? { current: 0, prior: 0 }
+        cell[side] += amount
+        repTotals.set(name, cell)
+      }
+    }
+    if (row.customer) {
+      if (side === 'current') {
+        customerCurrent.set(row.customer, (customerCurrent.get(row.customer) ?? 0) + amount)
+      } else if (side === 'prior') {
+        customerPrior.set(row.customer, (customerPrior.get(row.customer) ?? 0) + amount)
+      }
+    }
+    if (followFull && row.customer && row.salesperson === salesperson) {
+      if (inRange(row.date, stretch.thisStart, stretch.thisEnd)) {
+        followCurrent?.set(row.customer, (followCurrent.get(row.customer) ?? 0) + amount)
+      }
+      if (inRange(row.date, fullStart, fullEnd)) {
+        followFull.set(row.customer, (followFull.get(row.customer) ?? 0) + amount)
+      }
+      if (inRange(row.date, stretch.priorStart, stretch.priorEnd)) {
+        followWindow?.set(row.customer, (followWindow.get(row.customer) ?? 0) + amount)
+      }
+    }
+  }
+
+  const months = currentMonths.map((amount, index) => {
+    const monthKey = `${stretch.thisYear}-${String(index + 1).padStart(2, '0')}`
+    return {
+      monthKey,
+      label: formatMonthShort(monthKey),
+      current: amount,
+      prior: priorMonths[index] ?? 0,
+    }
+  })
+  const customers = [...customerCurrent.entries()]
+    .filter(([, amount]) => amount > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 10)
+    .map(([name, amount]) => ({ name, current: amount, prior: customerPrior.get(name) ?? 0 }))
+
+  let reps: YearRepRow[]
+  if (salesperson !== 'all') {
+    const cell = repTotals.get(salesperson) ?? { current: 0, prior: 0 }
+    reps = [
+      {
+        id: salesperson,
+        name: shortName(salesperson),
+        current: cell.current,
+        prior: cell.prior,
+        former: false,
+      },
+    ]
+  } else {
+    reps = []
+    for (const name of Object.keys(DEFAULT_SPLITS)) {
+      const cell = repTotals.get(name)
+      if (!cell || (cell.current === 0 && cell.prior === 0)) continue
+      reps.push({
+        id: name,
+        name: shortName(name),
+        current: cell.current,
+        prior: cell.prior,
+        former: false,
+      })
+    }
+    let formerCurrent = 0
+    let formerPrior = 0
+    for (const [name, cell] of repTotals) {
+      if (isCurrentSalesperson(name)) continue
+      formerCurrent += cell.current
+      formerPrior += cell.prior
+    }
+    if (formerCurrent !== 0 || formerPrior !== 0) {
+      reps.push({
+        id: 'former',
+        name: 'Former salesperson',
+        current: formerCurrent,
+        prior: formerPrior,
+        former: true,
+      })
+    }
+  }
+
+  const followUp =
+    followFull == null
+      ? null
+      : [...followFull.entries()]
+          .filter(([name, fullYearAmount]) => fullYearAmount > 0 && (followCurrent?.get(name) ?? 0) === 0)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .map(([name, fullYearAmount]) => ({
+            name,
+            windowAmount: followWindow?.get(name) ?? 0,
+            fullYearAmount,
+          }))
+
+  return {
+    totals: { current, prior, delta: current - prior, deltaPct: pctDelta(current, prior) },
+    months,
+    customers,
+    reps,
+    followUp,
+  }
+}
+
 /**
  * Even ticks for the year chart, from zero through a little above `max`.
  * The labels still go through `formatCompactMoney`, so the million break stays put.

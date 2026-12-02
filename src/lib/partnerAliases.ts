@@ -223,10 +223,16 @@ function exclusionKey(name: string): string {
  * and the wGAL Trading Partner → short name pairs share one key.
  * "Something" and "Something Limited" stay apart.
  */
+const matchKeyCache = new Map<string, string>()
+
 export function customerMatchKey(name: string): string {
+  const cached = matchKeyCache.get(name)
+  if (cached !== undefined) return cached
   const base = whitespaceCaseKey(name)
   const alias = aliasLabelByKey.get(base)
-  return alias ? whitespaceCaseKey(alias) : base
+  const key = alias ? whitespaceCaseKey(alias) : base
+  matchKeyCache.set(name, key)
+  return key
 }
 
 function aliasLabel(name: string): string | null {
@@ -240,10 +246,16 @@ export function preferredCustomerName(name: string): string | null {
   return label
 }
 
+const excludedCache = new Map<string, boolean>()
+
 export function isExcludedCustomer(name: string | null | undefined): boolean {
   if (!name) return false
+  const cached = excludedCache.get(name)
+  if (cached !== undefined) return cached
   const key = exclusionKey(name)
-  return EXCLUDED_CUSTOMERS.some((excluded) => customerMatchKey(excluded) === key)
+  const excluded = EXCLUDED_CUSTOMERS.some((excludedName) => customerMatchKey(excludedName) === key)
+  excludedCache.set(name, excluded)
+  return excluded
 }
 
 export function excludeCustomers<T extends { customer: string | null }>(items: readonly T[]): T[] {
@@ -260,6 +272,25 @@ function readableCustomerScore(name: string): number {
   return score
 }
 
+function rankCustomerLabel(counts: Map<string, number>): string {
+  let best: string | null = null
+  let bestScore = 0
+  let bestCount = 0
+  for (const [name, count] of counts) {
+    const score = readableCustomerScore(name)
+    const better =
+      best == null ||
+      score > bestScore ||
+      (score === bestScore && count > bestCount) ||
+      (score === bestScore && count === bestCount && name.localeCompare(best) < 0)
+    if (!better) continue
+    best = name
+    bestScore = score
+    bestCount = count
+  }
+  return best ?? ''
+}
+
 /** One display label. A named alias uses its short name. Otherwise a spaced form wins. */
 export function canonicalCustomerLabel(names: readonly string[]): string {
   for (const raw of names) {
@@ -272,34 +303,87 @@ export function canonicalCustomerLabel(names: readonly string[]): string {
     if (!name) continue
     counts.set(name, (counts.get(name) ?? 0) + 1)
   }
-  const ranked = [...counts.entries()].sort((a, b) => {
-    const byScore = readableCustomerScore(b[0]) - readableCustomerScore(a[0])
-    if (byScore !== 0) return byScore
-    if (a[1] !== b[1]) return b[1] - a[1]
-    return a[0].localeCompare(b[0])
-  })
-  return ranked[0]?.[0] ?? ''
+  return rankCustomerLabel(counts)
 }
 
-/** Copy lines so every customer group uses one label. Excluded customers are removed. */
+const preparedLines = new WeakSet<object>()
+
+/**
+ * Copy lines so every customer group uses one label. Excluded customers are removed.
+ * The same array is returned unchanged once it is already in that form.
+ */
 export function canonicalizeCustomers<T extends { customer: string | null }>(items: readonly T[]): T[] {
-  const source = excludeCustomers(items)
-  const byKey = new Map<string, string[]>()
-  for (const row of source) {
-    if (!row.customer) continue
-    const key = customerMatchKey(row.customer)
+  if (preparedLines.has(items)) return items as T[]
+
+  const countsByKey = new Map<string, Map<string, number>>()
+  const orderByKey = new Map<string, string[]>()
+  let excluded = false
+  for (const row of items) {
+    const shown = row.customer?.trim()
+    if (!shown) continue
+    if (isExcludedCustomer(shown)) {
+      excluded = true
+      continue
+    }
+    const key = customerMatchKey(shown)
     if (!key) continue
-    const list = byKey.get(key)
-    if (list) list.push(row.customer)
-    else byKey.set(key, [row.customer])
+    let counts = countsByKey.get(key)
+    if (!counts) {
+      counts = new Map()
+      countsByKey.set(key, counts)
+      orderByKey.set(key, [])
+    }
+    if (!counts.has(shown)) orderByKey.get(key)?.push(shown)
+    counts.set(shown, (counts.get(shown) ?? 0) + 1)
   }
+
   const labels = new Map<string, string>()
-  for (const [key, names] of byKey) labels.set(key, canonicalCustomerLabel(names))
-  return source.map((row) => {
-    if (!row.customer) return row
-    const label = labels.get(customerMatchKey(row.customer))
-    if (!label || label === row.customer) return row
-    return { ...row, customer: label }
-  })
+  for (const [key, counts] of countsByKey) {
+    let alias: string | null = null
+    for (const name of orderByKey.get(key) ?? []) {
+      alias = aliasLabel(name)
+      if (alias) break
+    }
+    labels.set(key, alias ?? rankCustomerLabel(counts))
+  }
+
+  const labelFor = (customer: string | null): string | null => {
+    if (customer == null) return null
+    const shown = customer.trim()
+    if (!shown) return customer
+    if (isExcludedCustomer(shown)) return null
+    const key = customerMatchKey(shown)
+    if (!key) return customer
+    return labels.get(key) ?? shown
+  }
+
+  let changed = excluded
+  if (!changed) {
+    for (const row of items) {
+      if (!row.customer) continue
+      const label = labelFor(row.customer)
+      if (label !== row.customer) {
+        changed = true
+        break
+      }
+    }
+  }
+  if (!changed) {
+    preparedLines.add(items)
+    return items as T[]
+  }
+
+  const next: T[] = []
+  for (const row of items) {
+    if (!row.customer) {
+      next.push(row)
+      continue
+    }
+    const label = labelFor(row.customer)
+    if (label == null) continue
+    next.push(label === row.customer ? row : { ...row, customer: label })
+  }
+  preparedLines.add(next)
+  return next
 }
 
