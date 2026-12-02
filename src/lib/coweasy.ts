@@ -61,6 +61,11 @@ function isReturnAccount(account: string): boolean {
   return /return/i.test(account)
 }
 
+/** 銷售-各展覽會(一) and later variants such as (二), plus an English Exhibition account. */
+export function isExhibitionAccount(account: string): boolean {
+  return account.includes('展覽') || account.includes('展览') || /exhibition/i.test(account)
+}
+
 function headerMap(row: unknown[] | undefined): Map<string, number> {
   const map = new Map<string, number>()
   rowTexts(row).forEach((header, index) => {
@@ -96,6 +101,7 @@ export function coweasySalesperson(agent: string): string | null {
   const stripped = agent.replace(/\s+/g, ' ').trim().replace(/^[A-Za-z]?\d+\s+/, '').trim()
   if (!stripped) return null
   if (/^aaron(?:\s+chang)?$/i.test(stripped)) return AARON_ROSTER_NAME
+  if (/^exhibition$/i.test(stripped)) return 'Exhibition'
   return stripped
 }
 
@@ -163,7 +169,8 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
       continue
     }
     const account = cellText(at(row, 'account'))
-    if (account !== 'Sales' && !isReturnAccount(account)) {
+    const exhibition = isExhibitionAccount(account)
+    if (account !== 'Sales' && !isReturnAccount(account) && !exhibition) {
       otherAccounts += 1
       continue
     }
@@ -175,7 +182,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
       date: at(row, 'date'),
       invoice: cellText(at(row, 'invoice')) || null,
       department: 'Galaxy',
-      salesperson: coweasySalesperson(agent),
+      salesperson: exhibition ? 'Exhibition' : coweasySalesperson(agent),
       sku: sku || null,
       productName: cellText(at(row, 'stock description')) || null,
       productModel: sku ? resolveProductModel(sku, knownModels) : null,
@@ -198,7 +205,7 @@ export function coweasyRecordsFromMatrix(rows: unknown[][]): CoweasyTable {
   }
   if (otherAccounts > 0) {
     warnings.push(
-      `Skipped ${otherAccounts} row${otherAccounts === 1 ? '' : 's'} with an account other than Sales or Sales Return.`,
+      `Skipped ${otherAccounts} row${otherAccounts === 1 ? '' : 's'} with an account other than Sales, Sales Return, or exhibition.`,
     )
   }
   if (records.length === 0) {

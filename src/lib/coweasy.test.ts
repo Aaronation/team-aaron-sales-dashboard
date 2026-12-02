@@ -7,6 +7,7 @@ import {
   coweasySalesperson,
   galaxyDepartmentLabel,
   isCoweasyMatrix,
+  isExhibitionAccount,
   isMomaxTechnologyCustomer,
 } from './coweasy'
 import { ingestRecords, mergeImportedItems } from './ingest'
@@ -228,11 +229,69 @@ describe('Coweasy Sales by Customers', () => {
     expect(items.some((row) => row.invoice === 'GAL26-11-04-005')).toBe(false)
   })
 
+  it('imports exhibition sales as Exhibition and still skips postage', () => {
+    expect(isExhibitionAccount('銷售-各展覽會(一)')).toBe(true)
+    expect(isExhibitionAccount('銷售-各展覽會(二)')).toBe(true)
+    expect(isExhibitionAccount('销售-各展览会(一)')).toBe(true)
+    expect(isExhibitionAccount('Exhibition sales')).toBe(true)
+    expect(isExhibitionAccount('Postage & Courier')).toBe(false)
+    const table = coweasyRecordsFromMatrix(
+      report([
+        line({
+          customer: 'ACG',
+          invoice: 'GAL25-04-01-001',
+          date: '01/04/2025',
+          account: '銷售-各展覽會(一)',
+          agent: 'S009 Aaron',
+          total: 500,
+        }),
+        line({
+          customer: 'In-Home',
+          invoice: 'GAL25-08-02-001',
+          date: '02/08/2025',
+          account: 'Sales',
+          agent: 'S013 Exhibition',
+          total: 80,
+        }),
+        line({
+          customer: 'Harbour',
+          invoice: 'GAL25-11-03-001',
+          date: '03/11/2025',
+          account: 'Postage & Courier',
+          agent: 'S009 Aaron',
+          total: 30,
+        }),
+        line({
+          customer: '錦興Kam.O.L',
+          invoice: 'GAL26-04-23-003',
+          date: '23/04/2026',
+          account: 'Sales Return and discount and allowances',
+          agent: 'S001 Yan',
+          qty: '',
+          price: '',
+          total: -423.6,
+        }),
+      ]),
+    )
+    expect(table.warnings.join(' ')).toContain('account other than Sales, Sales Return, or exhibition')
+    const items = ingestRecords(table.records, { source: 'coweasy' }).lineItems
+    expect(items.map((row) => row.invoice)).toEqual([
+      'GAL25-04-01-001',
+      'GAL25-08-02-001',
+      'GAL26-04-23-003',
+    ])
+    expect(items.find((row) => row.invoice === 'GAL25-04-01-001')?.salesperson).toBe('Exhibition')
+    expect(items.find((row) => row.invoice === 'GAL25-08-02-001')?.salesperson).toBe('Exhibition')
+    expect(items.find((row) => row.invoice === 'GAL26-04-23-003')?.salesperson).toBe('Yan')
+    expect(items.some((row) => row.customer === 'Harbour' && row.invoice === 'GAL25-11-03-001')).toBe(false)
+  })
+
   it('maps Aaron onto the roster and leaves the other agents as former names', () => {
     expect(coweasySalesperson('S009 Aaron')).toBe('Aaron Chang')
     expect(coweasySalesperson('S001 Yan')).toBe('Yan')
     expect(coweasySalesperson('S002 Davy')).toBe('Davy')
     expect(coweasySalesperson('S014 Jovy Lam')).toBe('Jovy Lam')
+    expect(coweasySalesperson('S013 Exhibition')).toBe('Exhibition')
     expect(coweasySalesperson('009 sample')).toBe('sample')
   })
 
