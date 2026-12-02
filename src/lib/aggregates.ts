@@ -354,6 +354,39 @@ export type MonthTotal = {
   asp: number | null
 }
 
+function emptyMonthTotal(monthKey: string): MonthTotal {
+  return {
+    monthKey,
+    label: formatMonthLabel(monthKey),
+    revenue: 0,
+    quantity: 0,
+    invoices: 0,
+    customers: 0,
+    asp: null,
+  }
+}
+
+/**
+ * January–December of the review month’s calendar year, for the Total sales by month chart.
+ * Months in that year with no lines are zero. Other years stay off the chart.
+ * With no review month, the year is the latest month that has sales.
+ */
+export function calendarYearMonthSlots(
+  months: readonly MonthTotal[],
+  reviewMonthKey: string | null,
+): MonthTotal[] {
+  const reviewYear = reviewMonthKey?.slice(0, 4)
+  const latest = [...months].sort((a, b) => a.monthKey.localeCompare(b.monthKey)).at(-1)
+  const latestYear = latest ? latest.monthKey.slice(0, 4) : null
+  const year = reviewYear && /^\d{4}$/.test(reviewYear) ? reviewYear : latestYear
+  if (!year || !/^\d{4}$/.test(year)) return []
+  const byKey = new Map(months.map((month) => [month.monthKey, month]))
+  return Array.from({ length: 12 }, (_, index) => {
+    const monthKey = `${year}-${String(index + 1).padStart(2, '0')}`
+    return byKey.get(monthKey) ?? emptyMonthTotal(monthKey)
+  })
+}
+
 export function monthlyTotals(items: LineItem[]): MonthTotal[] {
   const map = new Map<
     string,
@@ -496,9 +529,9 @@ export function repMonthTarget(name: string, monthKey: string): number | null {
 }
 
 /**
- * Sell-out, derived target, and achieve rate per salesperson and calendar month.
- * Split reps stay in DEFAULT_SPLITS order even at zero revenue. Other reps follow
- * by total revenue and have a null target (shown as —).
+ * Sell-out, derived target, and achieve rate for the current roster only.
+ * Aaron, Kelvin, and Kenny stay in roster order even at zero revenue.
+ * Departed reps, Exhibition, and Unassigned are not rows.
  */
 export function repMonthAchievements(items: LineItem[]): RepAchievement[] {
   const revenue = new Map<string, Map<string, number>>()
@@ -508,6 +541,7 @@ export function repMonthAchievements(items: LineItem[]): RepAchievement[] {
     const name = row.salesperson || 'Unassigned'
     const monthKey = monthKeyFromDate(row.date)
     monthKeys.add(monthKey)
+    if (DEFAULT_SPLITS[name] == null) continue
     let byMonth = revenue.get(name)
     if (!byMonth) {
       byMonth = new Map()
@@ -516,14 +550,7 @@ export function repMonthAchievements(items: LineItem[]): RepAchievement[] {
     byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + (row.totalAmount || 0))
   }
   const months = [...monthKeys].sort()
-  const extras = [...revenue.keys()]
-    .filter((name) => DEFAULT_SPLITS[name] == null)
-    .sort((a, b) => {
-      const total = (rep: string) =>
-        [...(revenue.get(rep)?.values() ?? [])].reduce((sum, amount) => sum + amount, 0)
-      return total(b) - total(a) || a.localeCompare(b)
-    })
-  return [...Object.keys(DEFAULT_SPLITS), ...extras].map((name) => {
+  return Object.keys(DEFAULT_SPLITS).map((name) => {
     const byMonth = revenue.get(name)
     return {
       name,

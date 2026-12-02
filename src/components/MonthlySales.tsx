@@ -14,11 +14,13 @@ import {
 } from 'recharts'
 import {
   averageSellingPrice,
+  calendarYearMonthSlots,
   formatAsp,
   displayCustomer,
   formatCompactMoney,
   formatMoney,
   formatMonthLabel,
+  formatMonthShort,
   MONTHLY_TEAM_TARGETS,
   shortName,
   tickLabel,
@@ -304,8 +306,9 @@ export function MonthlySales({
   teamMtdAsp,
   mtdAspByRep,
 }: Props) {
-  const chartRows = months.map((month) => ({
+  const chartRows = calendarYearMonthSlots(months, activeMonthKey).map((month) => ({
     ...month,
+    label: formatMonthShort(month.monthKey),
     revenue: Math.round(month.revenue),
   }))
   const grand = months.reduce(
@@ -705,11 +708,10 @@ function RepTargets({
       <h3>Monthly target by salesperson</h3>
       <p className="monthly__caption">
         Targets are the team month target × split: Aaron 49%, Kelvin 31%, Kenny 20%.
-        Achieve rate is that rep’s month sell-out divided by their target. Reps without a split,
-        including Unassigned, show sell-out against —. The salesperson filter does not hide other
-        reps. Targets are team-level and are not resized by the department filter. MTD ASP uses the
-        review filters and the same MTD cutoff as the scorecard. A selected salesperson leaves the
-        other reps’ ASP as —.
+        Achieve rate is that rep’s month sell-out divided by their target. These two lists are
+        those three reps. The salesperson filter does not hide the others. Targets are team-level
+        and are not resized by the department filter. MTD ASP uses the review filters and the same
+        MTD cutoff as the scorecard. A selected salesperson leaves the other reps’ ASP as —.
       </p>
 
       {reviewRows.length > 0 ? (

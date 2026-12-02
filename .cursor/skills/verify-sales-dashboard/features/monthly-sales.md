@@ -4,7 +4,8 @@ Monthly sales shows each calendar month's total sell-out for the lines currently
 
 ## Sub-features
 
-- `month-table` lists every month present in the loaded lines, with HKD, quantity, invoices, customers, and the team target when all reps are selected.
+- `month-chart` is January–December of the review month’s year, twelve slots, with zero for a month that has no lines. Other years are not on that chart.
+- `month-table` lists every month present in the loaded lines, with HKD, quantity, invoices, customers, and the team target when all reps are selected. Monthly target by salesperson and Achieve by month list Aaron, Kelvin, and Kenny only.
 - `month-highlight` marks the review week's month with `review month`.
 - `month-ignores-week` keeps the month's HKD the same when the week changes inside that month.
 - `month-empty` shows `No sales in the current filters.` when a search or department matches nothing.
