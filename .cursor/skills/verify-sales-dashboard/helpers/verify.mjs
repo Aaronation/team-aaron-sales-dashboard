@@ -342,8 +342,8 @@ async function openDashboard(page, baseUrl, timeoutMs) {
     await page.getByRole('heading', { level: 1, name: HEADING }).waitFor({ state: 'visible', timeout: timeoutMs })
     await page.getByRole('region', { name: 'Import raw data', exact: true }).waitFor({ state: 'visible', timeout: timeoutMs })
     await page.getByRole('region', { name: 'Weekly scorecard', exact: true }).waitFor({ state: 'visible', timeout: timeoutMs })
-    await page.getByRole('region', { name: 'Monthly sales', exact: true }).waitFor({ state: 'visible', timeout: timeoutMs })
     await page.getByRole('region', { name: 'Targets and forecast', exact: true }).waitFor({ state: 'visible', timeout: timeoutMs })
+    await page.getByRole('region', { name: 'Rep month-over-month', exact: true }).waitFor({ state: 'visible', timeout: timeoutMs })
   } catch (err) {
     const body = await page.locator('body').innerText().catch(() => '')
     throw new Error(`${err.message}\nbody:\n${body.slice(0, 800)}`)

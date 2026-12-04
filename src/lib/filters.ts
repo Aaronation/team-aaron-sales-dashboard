@@ -1,4 +1,4 @@
-import { listWeekKeys, uniqueSorted } from './aggregates'
+import { currentSalespeople, listWeekKeys, uniqueSorted } from './aggregates'
 import type { Filters, LineItem } from './types'
 
 export function initialFilters(items: LineItem[]): Filters {
@@ -13,7 +13,7 @@ export function initialFilters(items: LineItem[]): Filters {
 
 export function reconcileFilters(filters: Filters, items: LineItem[]): Filters {
   const weeks = listWeekKeys(items)
-  const salespeople = uniqueSorted(items.map((row) => row.salesperson))
+  const salespeople = currentSalespeople(items)
   const departments = uniqueSorted(items.map((row) => row.department))
   let weekKey = filters.weekKey
   if (weekKey !== 'all' && !weeks.includes(weekKey)) {

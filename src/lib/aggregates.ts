@@ -24,14 +24,37 @@ export const DEFAULT_SPLITS: Record<string, number> = {
   'Kenny Ma': 0.2,
 }
 
+/** Current team. Anyone else in the lines is a former salesperson. */
+export function isCurrentSalesperson(name: string | null | undefined): boolean {
+  return name != null && DEFAULT_SPLITS[name] != null
+}
+
+/**
+ * Roster names that actually have lines, in roster order.
+ * Departed names stay out of the salesperson filter.
+ */
+export function currentSalespeople(items: LineItem[]): string[] {
+  const present = new Set<string>()
+  for (const row of items) {
+    if (row.salesperson) present.add(row.salesperson)
+  }
+  return Object.keys(DEFAULT_SPLITS).filter((name) => present.has(name))
+}
+
 /** ISO week key: 2026-W41 */
+const weekKeyByDate = new Map<string, string>()
+
 export function isoWeekKey(isoDate: string): string {
+  const cached = weekKeyByDate.get(isoDate)
+  if (cached) return cached
   const d = new Date(isoDate + 'T12:00:00Z')
   const day = d.getUTCDay() || 7
   d.setUTCDate(d.getUTCDate() + 4 - day)
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
   const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`
+  const key = `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`
+  weekKeyByDate.set(isoDate, key)
+  return key
 }
 
 export function parseWeekKey(weekKey: string): { year: number; week: number } | null {
@@ -296,6 +319,16 @@ function matchesDimFilters(row: LineItem, f: Filters): boolean {
   )
 }
 
+function matchesMtdFilters(row: LineItem, f: Filters): boolean {
+  if (f.salesperson !== 'all' && row.salesperson !== f.salesperson) return false
+  if (f.department !== 'all' && row.department !== f.department) return false
+  return matchesTextQuery(
+    f.query,
+    [row.invoice, row.customer, row.sku, row.productModel, row.productName],
+    row.customer,
+  )
+}
+
 export function filterItems(items: LineItem[], f: Filters): LineItem[] {
   return items.filter((row) => {
     if (!row.date) return false
@@ -306,6 +339,7 @@ export function filterItems(items: LineItem[], f: Filters): LineItem[] {
 
 /** Salesperson, department, and search only — not the review week. */
 export function filterIgnoringWeek(items: LineItem[], f: Filters): LineItem[] {
+  if (f.salesperson === 'all' && f.department === 'all' && f.query.trim() === '') return items
   return items.filter((row) => matchesDimFilters(row, f))
 }
 
@@ -318,6 +352,46 @@ export type MonthTotal = {
   customers: number
   /** Sell-out ÷ units for the lines in this month. Null when units are zero. */
   asp: number | null
+}
+
+function emptyMonthTotal(monthKey: string): MonthTotal {
+  return {
+    monthKey,
+    label: formatMonthLabel(monthKey),
+    revenue: 0,
+    quantity: 0,
+    invoices: 0,
+    customers: 0,
+    asp: null,
+  }
+}
+
+/**
+ * January–December of one calendar year.
+ * The year is the review month’s year. With no review month, it is the latest loaded month.
+ */
+export function calendarYearKeys(reviewMonthKey: string | null, loadedMonthKeys: readonly string[]): string[] {
+  const reviewYear = reviewMonthKey?.slice(0, 4)
+  const latestYear = [...loadedMonthKeys].sort().at(-1)?.slice(0, 4) ?? null
+  const year = reviewYear && /^\d{4}$/.test(reviewYear) ? reviewYear : latestYear
+  if (!year || !/^\d{4}$/.test(year)) return []
+  return Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`)
+}
+
+/**
+ * January–December of the review month’s calendar year, for the Total sales by month chart.
+ * Months in that year with no lines are zero. Other years stay off the chart.
+ * With no review month, the year is the latest month that has sales.
+ */
+export function calendarYearMonthSlots(
+  months: readonly MonthTotal[],
+  reviewMonthKey: string | null,
+): MonthTotal[] {
+  const byKey = new Map(months.map((month) => [month.monthKey, month]))
+  return calendarYearKeys(
+    reviewMonthKey,
+    months.map((month) => month.monthKey),
+  ).map((monthKey) => byKey.get(monthKey) ?? emptyMonthTotal(monthKey))
 }
 
 export function monthlyTotals(items: LineItem[]): MonthTotal[] {
@@ -462,9 +536,9 @@ export function repMonthTarget(name: string, monthKey: string): number | null {
 }
 
 /**
- * Sell-out, derived target, and achieve rate per salesperson and calendar month.
- * Split reps stay in DEFAULT_SPLITS order even at zero revenue. Other reps follow
- * by total revenue and have a null target (shown as —).
+ * Sell-out, derived target, and achieve rate for the current roster only.
+ * Aaron, Kelvin, and Kenny stay in roster order even at zero revenue.
+ * Departed reps, Exhibition, and Unassigned are not rows.
  */
 export function repMonthAchievements(items: LineItem[]): RepAchievement[] {
   const revenue = new Map<string, Map<string, number>>()
@@ -474,6 +548,7 @@ export function repMonthAchievements(items: LineItem[]): RepAchievement[] {
     const name = row.salesperson || 'Unassigned'
     const monthKey = monthKeyFromDate(row.date)
     monthKeys.add(monthKey)
+    if (DEFAULT_SPLITS[name] == null) continue
     let byMonth = revenue.get(name)
     if (!byMonth) {
       byMonth = new Map()
@@ -482,14 +557,7 @@ export function repMonthAchievements(items: LineItem[]): RepAchievement[] {
     byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + (row.totalAmount || 0))
   }
   const months = [...monthKeys].sort()
-  const extras = [...revenue.keys()]
-    .filter((name) => DEFAULT_SPLITS[name] == null)
-    .sort((a, b) => {
-      const total = (rep: string) =>
-        [...(revenue.get(rep)?.values() ?? [])].reduce((sum, amount) => sum + amount, 0)
-      return total(b) - total(a) || a.localeCompare(b)
-    })
-  return [...Object.keys(DEFAULT_SPLITS), ...extras].map((name) => {
+  return Object.keys(DEFAULT_SPLITS).map((name) => {
     const byMonth = revenue.get(name)
     return {
       name,
@@ -536,14 +604,65 @@ export function filterMtdThroughWeek(
     if (!row.date) return false
     if (monthKeyFromDate(row.date) !== window.monthKey) return false
     if (row.date > window.throughDate) return false
-    if (f.salesperson !== 'all' && row.salesperson !== f.salesperson) return false
-    if (f.department !== 'all' && row.department !== f.department) return false
-    return matchesTextQuery(
-      f.query,
-      [row.invoice, row.customer, row.sku, row.productModel, row.productName],
-      row.customer,
-    )
+    return matchesMtdFilters(row, f)
   })
+}
+
+export type ReviewSlice = {
+  thisWeek: LineItem[]
+  priorPeriod: LineItem[]
+  mtd: LineItem[]
+  /** Salesperson, department, and search. The review week is not applied. */
+  monthScoped: LineItem[]
+  /** Department and search, with every salesperson. */
+  teamLines: LineItem[]
+}
+
+/**
+ * One walk for the week and month views.
+ * An empty salesperson, department, and search keeps `monthScoped` and `teamLines`
+ * as the same array that came in.
+ */
+export function selectReviewLines(
+  items: LineItem[],
+  filters: Filters,
+  priorStart: string | null,
+  priorEnd: string | null,
+  monthKey: string | null,
+  throughDate: string | null,
+): ReviewSlice {
+  const thisWeek: LineItem[] = []
+  const priorPeriod: LineItem[] = []
+  const mtd: LineItem[] = []
+  const weekAll = filters.weekKey === 'all'
+  const open =
+    filters.salesperson === 'all' && filters.department === 'all' && filters.query.trim() === ''
+  const monthScoped = open ? items : ([] as LineItem[])
+  const teamLines = open ? items : ([] as LineItem[])
+  const teamFilters: Filters = open ? filters : { ...filters, salesperson: 'all' }
+  const mtdWindow =
+    filters.weekKey === 'all' || !monthKey || !throughDate ? null : reviewWindow(filters.weekKey, monthKey)
+
+  for (const row of items) {
+    const scoped = open || matchesDimFilters(row, filters)
+    const team = open || matchesDimFilters(row, teamFilters)
+    if (!open && scoped) monthScoped.push(row)
+    if (!open && team) teamLines.push(row)
+    const date = row.date
+    if (!date) continue
+    if (scoped && (weekAll || isoWeekKey(date) === filters.weekKey)) thisWeek.push(row)
+    if (scoped && priorStart && priorEnd && date >= priorStart && date <= priorEnd) priorPeriod.push(row)
+    if (
+      mtdWindow &&
+      monthKeyFromDate(date) === mtdWindow.monthKey &&
+      date <= mtdWindow.throughDate &&
+      (open ? scoped : matchesMtdFilters(row, filters))
+    ) {
+      mtd.push(row)
+    }
+  }
+
+  return { thisWeek, priorPeriod, mtd, monthScoped, teamLines }
 }
 
 export function uniqueSorted(values: (string | null | undefined)[]): string[] {
