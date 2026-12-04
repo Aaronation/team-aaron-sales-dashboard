@@ -1015,6 +1015,27 @@
   background: var(--surface);
 }
 
+/* Month list under Top product models: every loaded month, twelve rows in view. */
+.table-scroll.monthly-metrics {
+  --month-row: 2.6rem;
+  max-height: calc(var(--month-row) * 14);
+  overflow-y: auto;
+}
+
+.monthly-metrics thead th,
+.monthly-metrics tbody td,
+.monthly-metrics tfoot th,
+.monthly-metrics tfoot td {
+  height: var(--month-row);
+  box-sizing: border-box;
+}
+
+.monthly-metrics tfoot th,
+.monthly-metrics tfoot td {
+  position: sticky;
+  bottom: 0;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

@@ -14,7 +14,9 @@ import {
 } from 'recharts'
 import {
   averageSellingPrice,
+  calendarYearKeys,
   calendarYearMonthSlots,
+  repMonthTarget,
   formatAsp,
   displayCustomer,
   formatCompactMoney,
@@ -287,6 +289,19 @@ type Props = {
 function formatAchieve(achieve: number | null): string {
   if (achieve == null) return '—'
   return `${(achieve * 100).toFixed(1)}%`
+}
+
+function achieveFigure(row: RepAchievement, monthKey: string): RepAchievement['months'][number] {
+  const found = row.months.find((month) => month.monthKey === monthKey)
+  if (found) return found
+  const target = repMonthTarget(row.name, monthKey)
+  return {
+    monthKey,
+    label: formatMonthLabel(monthKey),
+    revenue: 0,
+    target,
+    achieve: target != null && target > 0 ? 0 : null,
+  }
 }
 
 export function MonthlySales({
@@ -694,7 +709,10 @@ function RepTargets({
   mtdAspByRep: ReadonlyMap<string, number | null>
 }) {
   if (rows.length === 0 || rows.every((row) => row.months.length === 0)) return null
-  const monthColumns = rows[0]?.months ?? []
+  const achieveKeys = calendarYearKeys(
+    activeMonthKey,
+    rows.flatMap((row) => row.months.map((month) => month.monthKey)),
+  )
   const reviewLabel = activeMonthKey ? formatMonthLabel(activeMonthKey) : null
   const reviewRows = activeMonthKey
     ? rows.flatMap((row) => {
@@ -755,7 +773,7 @@ function RepTargets({
         </div>
       ) : null}
 
-      {monthColumns.length >= 2 ? (
+      {achieveKeys.length > 0 ? (
         <div className="rep-targets__block">
           <h4>Achieve by month</h4>
           <div className="table-scroll">
@@ -763,12 +781,12 @@ function RepTargets({
               <thead>
                 <tr>
                   <th>Salesperson</th>
-                  {monthColumns.map((month) => (
+                  {achieveKeys.map((monthKey) => (
                     <th
-                      key={month.monthKey}
-                      className={month.monthKey === activeMonthKey ? 'is-active' : undefined}
+                      key={monthKey}
+                      className={monthKey === activeMonthKey ? 'is-active' : undefined}
                     >
-                      {month.label}
+                      {formatMonthLabel(monthKey)}
                     </th>
                   ))}
                 </tr>
@@ -777,21 +795,24 @@ function RepTargets({
                 {rows.map((row) => (
                   <tr key={row.name}>
                     <td>{shortName(row.name)}</td>
-                    {row.months.map((month) => (
-                      <td
-                        key={month.monthKey}
-                        className={month.monthKey === activeMonthKey ? 'is-active' : undefined}
-                      >
-                        <span>{formatAchieve(month.achieve)}</span>
-                        <span className="rep-targets__amounts">
-                          <span className="rep-targets__actual">{formatCompactMoney(month.revenue)}</span>
-                          <span className="rep-targets__slash">/</span>
-                          <span className="rep-targets__target">
-                            {month.target == null ? 'no target' : formatCompactMoney(month.target)}
+                    {achieveKeys.map((monthKey) => {
+                      const month = achieveFigure(row, monthKey)
+                      return (
+                        <td
+                          key={monthKey}
+                          className={monthKey === activeMonthKey ? 'is-active' : undefined}
+                        >
+                          <span>{formatAchieve(month.achieve)}</span>
+                          <span className="rep-targets__amounts">
+                            <span className="rep-targets__actual">{formatCompactMoney(month.revenue)}</span>
+                            <span className="rep-targets__slash">/</span>
+                            <span className="rep-targets__target">
+                              {month.target == null ? 'no target' : formatCompactMoney(month.target)}
+                            </span>
                           </span>
-                        </span>
-                      </td>
-                    ))}
+                        </td>
+                      )
+                    })}
                   </tr>
                 ))}
               </tbody>

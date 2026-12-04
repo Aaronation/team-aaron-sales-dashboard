@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { calendarYearMonthSlots, monthlyTotals, repMonthAchievements, type MonthTotal } from './aggregates'
+import { MonthlySales } from '../components/MonthlySales'
+import { calendarYearKeys, calendarYearMonthSlots, monthlyTotals, repMonthAchievements, type MonthTotal } from './aggregates'
 import { reviewSurface } from './reviewSurface'
 import type { LineItem, SalesPayload } from './types'
 
@@ -108,5 +111,53 @@ describe('review surface', () => {
     expect(mixed.find((row) => row.name === 'Aaron Chang')?.months.some((month) => month.monthKey === '2025-02')).toBe(
       true,
     )
+    expect(calendarYearKeys('2026-10', mixed[0]?.months.map((month) => month.monthKey) ?? [])).toEqual(
+      Array.from({ length: 12 }, (_, index) => `2026-${String(index + 1).padStart(2, '0')}`),
+    )
+    expect(calendarYearKeys('2025-06', ['2025-02', '2026-10'])[0]).toBe('2025-01')
+    expect(calendarYearKeys('2025-06', ['2025-02', '2026-10'])[11]).toBe('2025-12')
+  })
+
+  it('keeps every loaded month in the product-model list and caps Achieve by month to the review year', () => {
+    const items = [
+      ...Array.from({ length: 12 }, (_, index) => line(`2025-${String(index + 1).padStart(2, '0')}-15`, 'Yan')),
+      line('2026-01-15', 'Aaron Chang'),
+      line('2026-04-15', 'Davy'),
+      line('2026-10-12', 'Kenny Ma'),
+    ]
+    const months = monthlyTotals(items)
+    expect(months.map((month) => month.monthKey)).toHaveLength(15)
+    const rows = repMonthAchievements(items)
+    const html = renderToStaticMarkup(
+      createElement(MonthlySales, {
+        months,
+        activeMonthKey: '2026-10',
+        shares: [],
+        shareLabel: 'Oct 2026',
+        scopeNote: 'All reps and departments.',
+        showTarget: true,
+        repRows: rows,
+        dayComparison: null,
+        customerMom: null,
+        followUp: null,
+        modelStacks: { series: [], bars: [] },
+        mtdThroughLabel: '10-18',
+        salesperson: 'all',
+        teamMtdAsp: null,
+        mtdAspByRep: new Map(),
+      }),
+    )
+    const metrics = html.slice(html.indexOf('monthly-metrics'), html.indexOf('Monthly target by salesperson'))
+    expect(metrics).toContain('monthly-metrics')
+    expect(metrics).toContain('Jan 2025')
+    expect(metrics).toContain('Dec 2025')
+    expect(metrics).toContain('Jan 2026')
+    expect(metrics).toContain('Oct 2026')
+    const achieve = html.slice(html.indexOf('Achieve by month'))
+    expect(achieve).toContain('Jan 2026')
+    expect(achieve).toContain('Dec 2026')
+    expect(achieve).not.toContain('2025')
+    const css = readFileSync('src/App.css', 'utf8')
+    expect(css).toMatch(/\.table-scroll\.monthly-metrics\s*\{[^}]*--month-row:[^}]*max-height:\s*calc\(var\(--month-row\) \* 14\)[^}]*overflow-y:\s*auto/)
   })
 })

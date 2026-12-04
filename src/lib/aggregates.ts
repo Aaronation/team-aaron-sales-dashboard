@@ -367,6 +367,18 @@ function emptyMonthTotal(monthKey: string): MonthTotal {
 }
 
 /**
+ * January–December of one calendar year.
+ * The year is the review month’s year. With no review month, it is the latest loaded month.
+ */
+export function calendarYearKeys(reviewMonthKey: string | null, loadedMonthKeys: readonly string[]): string[] {
+  const reviewYear = reviewMonthKey?.slice(0, 4)
+  const latestYear = [...loadedMonthKeys].sort().at(-1)?.slice(0, 4) ?? null
+  const year = reviewYear && /^\d{4}$/.test(reviewYear) ? reviewYear : latestYear
+  if (!year || !/^\d{4}$/.test(year)) return []
+  return Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`)
+}
+
+/**
  * January–December of the review month’s calendar year, for the Total sales by month chart.
  * Months in that year with no lines are zero. Other years stay off the chart.
  * With no review month, the year is the latest month that has sales.
@@ -375,16 +387,11 @@ export function calendarYearMonthSlots(
   months: readonly MonthTotal[],
   reviewMonthKey: string | null,
 ): MonthTotal[] {
-  const reviewYear = reviewMonthKey?.slice(0, 4)
-  const latest = [...months].sort((a, b) => a.monthKey.localeCompare(b.monthKey)).at(-1)
-  const latestYear = latest ? latest.monthKey.slice(0, 4) : null
-  const year = reviewYear && /^\d{4}$/.test(reviewYear) ? reviewYear : latestYear
-  if (!year || !/^\d{4}$/.test(year)) return []
   const byKey = new Map(months.map((month) => [month.monthKey, month]))
-  return Array.from({ length: 12 }, (_, index) => {
-    const monthKey = `${year}-${String(index + 1).padStart(2, '0')}`
-    return byKey.get(monthKey) ?? emptyMonthTotal(monthKey)
-  })
+  return calendarYearKeys(
+    reviewMonthKey,
+    months.map((month) => month.monthKey),
+  ).map((monthKey) => byKey.get(monthKey) ?? emptyMonthTotal(monthKey))
 }
 
 export function monthlyTotals(items: LineItem[]): MonthTotal[] {
