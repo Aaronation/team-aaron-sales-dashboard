@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { asp, filterItems, groupBy, monthlyTotals, sumRevenue, uniqueCustomers } from './aggregates'
+import {
+  asp,
+  displayCustomer,
+  filterItems,
+  groupBy,
+  monthlyTotals,
+  sumRevenue,
+  uniqueCustomers,
+} from './aggregates'
 import { customerWorkingDayMom, followUpAccounts } from './chartSeries'
 import { ingestRecords, mergeImportedItems } from './ingest'
 import {
@@ -280,5 +288,20 @@ describe('customer whitespace and case identity', () => {
       'replace',
     )
     expect(replaced.lineItems.map((row) => row.invoice)).toEqual(['STAY'])
+  })
+
+  it('keeps 星馳通訊器材有限公司 off Follow up when the label reads 星馳通訊器材', () => {
+    const stored = '星馳通訊器材有限公司'
+    expect(displayCustomer(stored)).toBe('星馳通訊器材')
+    const chase = followUpAccounts(
+      [
+        line('2026-09-04', 80, stored, { invoice: 'legal', salesperson: 'Aaron Chang' }),
+        line('2026-09-04', 30, 'Harbour', { invoice: 'keep', salesperson: 'Aaron Chang' }),
+      ],
+      '2026-10',
+      '2026-10-18',
+      'Aaron Chang',
+    )
+    expect(chase?.map((account) => displayCustomer(account.name))).toEqual(['Harbour'])
   })
 })

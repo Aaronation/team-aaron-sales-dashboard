@@ -188,28 +188,25 @@ for (const group of CUSTOMER_ALIAS_GROUPS) {
   for (const name of group.names) aliasLabelByKey.set(whitespaceCaseKey(name), group.label)
 }
 
-/**
- * Named customers Aaron asked to drop. Compared after the same identity key,
- * once invisible characters and the legal suffixes the list label strips
- * (有限公司 / 股份有限公司 / Limited) are removed. A stored
- * `星馳通訊器材有限公司` therefore matches `星馳通訊器材`. This is not a
- * prefix match: `星馳數碼` stays.
- */
 const EXCLUDED_CUSTOMERS = ['星馳通訊器材', '星馳通訊'] as const
 
 const INVISIBLE_CHARS = /\u200B|\u200C|\u200D|\u2060|\uFEFF|\u180E/g
-const LEGAL_FORM =
-  /(?:\s+(?:company\s+limited|co\.?,?\s*ltd\.?|limited|ltd\.?|company)|股份有限公司|有限公司)/i
+const LEGAL_SUFFIX =
+  /(?:\s+(?:company\s+limited|co\.?,?\s*ltd\.?|limited|ltd\.?|company)|股份有限公司|有限公司)\s*$/i
 
-function exclusionKey(name: string): string {
-  const folded = name.normalize('NFKC').replace(INVISIBLE_CHARS, '')
-  let text = folded
+export function stripLegalForm(name: string): string {
+  let text = name.trim().replace(/\s+/g, ' ')
   let previous = ''
   while (text && text !== previous) {
     previous = text
-    text = text.replace(LEGAL_FORM, '')
+    text = text.replace(LEGAL_SUFFIX, '').trim()
   }
-  return customerMatchKey(text)
+  return text.replace(/股份有限公司|有限公司/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function exclusionKey(name: string): string {
+  const folded = name.normalize('NFKC').replace(INVISIBLE_CHARS, '')
+  return customerMatchKey(stripLegalForm(folded))
 }
 
 /**
