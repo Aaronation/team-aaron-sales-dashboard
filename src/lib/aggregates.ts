@@ -1,5 +1,5 @@
 import { isWorkingDay } from './hkHolidays'
-import { customerMatchKey } from './partnerAliases'
+import { customerMatchKey, stripLegalForm } from './partnerAliases'
 import type { Filters, LineItem, Targets } from './types'
 
 /** 2026 team sell-out targets (HKD), from Aaron’s monthly target sheet. */
@@ -748,19 +748,9 @@ export function shortName(full: string): string {
   return trimmed.split(/\s+/)[0] ?? trimmed
 }
 
-const CUSTOMER_SUFFIX =
-  /(?:\s+(?:company\s+limited|co\.?,?\s*ltd\.?|limited|ltd\.?|company)|股份有限公司|有限公司)\s*$/i
-
 /** Shorter customer label: trimmed, collapsed spaces, legal suffixes removed. */
 export function displayCustomer(name: string): string {
-  let text = name.trim().replace(/\s+/g, ' ')
-  let previous = ''
-  while (text && text !== previous) {
-    previous = text
-    text = text.replace(CUSTOMER_SUFFIX, '').trim()
-  }
-  text = text.replace(/股份有限公司|有限公司/g, ' ').replace(/\s+/g, ' ').trim()
-  return text || name.trim()
+  return stripLegalForm(name) || name.trim()
 }
 
 export function tickLabel(name: string, max: number): string {
