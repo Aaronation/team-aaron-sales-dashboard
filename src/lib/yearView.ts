@@ -7,7 +7,7 @@ import {
   pctDelta,
   shortName,
 } from './aggregates'
-import { canonicalizeCustomers } from './partnerAliases'
+import { canonicalizeCustomers, customerMatchKey } from './partnerAliases'
 import type { LineItem } from './types'
 
 export type ReviewGrain = 'week' | 'month' | 'year'
@@ -77,6 +77,8 @@ export type YearCustomerRow = {
   current: number
   prior: number
 }
+
+export type YearCustomerOption = YearCustomerRow
 
 export type YearRepRow = {
   id: string
@@ -148,6 +150,40 @@ export function yearMonthSeries(items: LineItem[], stretch: YearStretch): YearMo
       prior: prior[index] ?? 0,
     }
   })
+}
+
+/** Customers with sell-out in this stretch or the same stretch last year, highest this year first. */
+export function yearCustomerOptions(items: LineItem[], stretch: YearStretch): YearCustomerOption[] {
+  const named = canonicalizeCustomers(items)
+  const current = new Map<string, number>()
+  const prior = new Map<string, number>()
+  for (const row of named) {
+    if (!row.date || !row.customer) continue
+    const side = sideFor(row.date, stretch)
+    if (side === 'current') current.set(row.customer, (current.get(row.customer) ?? 0) + (row.totalAmount || 0))
+    else if (side === 'prior') prior.set(row.customer, (prior.get(row.customer) ?? 0) + (row.totalAmount || 0))
+  }
+  return [...new Set([...current.keys(), ...prior.keys()])]
+    .map((name) => ({ name, current: current.get(name) ?? 0, prior: prior.get(name) ?? 0 }))
+    .filter((row) => row.current > 0 || row.prior > 0)
+    .sort((a, b) => b.current - a.current || a.name.localeCompare(b.name))
+}
+
+/** True when the query matches the customer’s identity key or its display name. */
+export function customerMatchesQuery(query: string, name: string): boolean {
+  const text = query.trim()
+  if (!text) return true
+  const queryKey = customerMatchKey(text)
+  const nameKey = customerMatchKey(name)
+  if (queryKey && nameKey.includes(queryKey)) return true
+  return name.toLowerCase().includes(text.toLowerCase())
+}
+
+/** Lines for one customer, including wGAL and named aliases that share its key. */
+export function yearCustomerLines(items: LineItem[], customer: string): LineItem[] {
+  const key = customerMatchKey(customer)
+  if (!key) return []
+  return items.filter((row) => row.customer != null && customerMatchKey(row.customer) === key)
 }
 
 /**

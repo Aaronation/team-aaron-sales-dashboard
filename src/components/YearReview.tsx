@@ -31,6 +31,8 @@ type Props = {
   salesperson: string
   priorYearInFile: boolean
   sourceNote: string
+  customer: string | null
+  onSelectCustomer: (name: string) => void
 }
 
 function yearAxisTick(value: number): string {
@@ -47,11 +49,15 @@ function CompareTable({
   priorLabel,
   rows,
   priorYearInFile,
+  selectedId = null,
+  onSelect,
 }: {
   currentLabel: string
   priorLabel: string
   rows: { id: string; name: string; current: number; prior: number; former?: boolean }[]
   priorYearInFile: boolean
+  selectedId?: string | null
+  onSelect?: (id: string) => void
 }) {
   return (
     <>
@@ -62,17 +68,35 @@ function CompareTable({
         <span>{priorLabel}</span>
       </div>
       <ul className="compare-list">
-        {rows.map((row) => (
-          <li key={row.id} className={row.former ? 'compare-row is-former' : 'compare-row'}>
-            <span className="compare-name">
-              {row.name}
-              {row.former ? <span className="compare-tag">Left team</span> : null}
-            </span>
-            <span className="compare-now">{formatCompactMoney(row.current)}</span>
-            <span className="compare-slash">/</span>
-            <span className="compare-prior">{formatPriorYearMoney(row.prior, priorYearInFile)}</span>
-          </li>
-        ))}
+        {rows.map((row) => {
+          const selected = selectedId != null && selectedId === row.id
+          const className = [
+            'compare-row',
+            row.former ? 'is-former' : '',
+            selected ? 'is-selected' : '',
+            onSelect ? 'is-pickable' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
+          return (
+            <li key={row.id} className={className}>
+              <span className="compare-name">
+                {onSelect ? (
+                  <button type="button" onClick={() => onSelect(row.id)} aria-pressed={selected}>
+                    {row.name}
+                  </button>
+                ) : (
+                  row.name
+                )}
+                {selected ? <span className="compare-selected">Selected</span> : null}
+                {row.former ? <span className="compare-tag">Left team</span> : null}
+              </span>
+              <span className="compare-now">{formatCompactMoney(row.current)}</span>
+              <span className="compare-slash">/</span>
+              <span className="compare-prior">{formatPriorYearMoney(row.prior, priorYearInFile)}</span>
+            </li>
+          )
+        })}
       </ul>
     </>
   )
@@ -88,6 +112,8 @@ export function YearReview({
   salesperson,
   priorYearInFile,
   sourceNote,
+  customer,
+  onSelectCustomer,
 }: Props) {
   const thisLabel = String(stretch.thisYear)
   const priorLabel = String(stretch.priorYear)
@@ -116,12 +142,12 @@ export function YearReview({
       <p className="year-source">{sourceNote}</p>
       <div className="kpis kpis--year" aria-label="Year scorecard">
         <div>
-          <p className="kpis__label">{thisLabel} YTD</p>
+          <p className="kpis__label">{customer ? `${customer} · ${thisLabel} YTD` : `${thisLabel} YTD`}</p>
           <p className="kpis__value">{formatCompactMoney(totals.current)}</p>
           <p className="kpis__hint">Through {stretch.throughDate.slice(5)}</p>
         </div>
         <div>
-          <p className="kpis__label">{priorLabel} YTD</p>
+          <p className="kpis__label">{customer ? `${customer} · ${priorLabel} YTD` : `${priorLabel} YTD`}</p>
           <p className="kpis__value kpis__value--quiet">{formatPriorYearMoney(totals.prior, priorYearInFile)}</p>
           <p className="kpis__hint">Same stretch last year</p>
         </div>
@@ -134,8 +160,9 @@ export function YearReview({
 
       <div className="year-panels">
         <figure className="chart-panel year-panel">
-          <h2>Year to date by month</h2>
+          <h2>{customer ? `${customer} · year to date by month` : 'Year to date by month'}</h2>
           <p className="year-panel__caption">
+            {customer ? 'This customer only. ' : ''}
             {thisLabel} in clay, {priorLabel} as the quiet series. Shared scale, not stacked.
           </p>
           <ul className="year-legend">
@@ -182,7 +209,9 @@ export function YearReview({
         <figure className="chart-panel year-panel">
           <h2>Top customers</h2>
           <p className="year-panel__caption">
-            This year’s YTD, with last year as a quiet second figure. No year stack.
+            {customer
+              ? 'Team list stays visible, still top 10, no year stack. Click another name to switch customer.'
+              : 'This year’s YTD, with last year as a quiet second figure. No year stack. Select a customer to compare years.'}
           </p>
           {customers.length === 0 ? (
             <p className="monthly__empty">No customers in this year-to-date.</p>
@@ -191,6 +220,8 @@ export function YearReview({
               currentLabel={thisLabel}
               priorLabel={priorLabel}
               priorYearInFile={priorYearInFile}
+              selectedId={customer}
+              onSelect={onSelectCustomer}
               rows={customers.map((row) => ({
                 id: row.name,
                 name: displayCustomer(row.name),
@@ -202,6 +233,7 @@ export function YearReview({
         </figure>
       </div>
 
+      {customer ? null : (
       <figure className="chart-panel year-panel year-panel--reps">
         <h2>By salesperson</h2>
         <p className="year-panel__caption">{repCaption}</p>
@@ -216,8 +248,9 @@ export function YearReview({
           />
         )}
       </figure>
+      )}
 
-      {followUp != null ? (
+      {followUp != null && !customer ? (
         <figure className="chart-panel year-panel year-panel--follow">
           <h2>
             Follow up

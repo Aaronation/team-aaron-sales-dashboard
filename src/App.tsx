@@ -7,6 +7,7 @@ import { KpiRow } from './components/KpiRow'
 import { LineTable } from './components/LineTable'
 import { MonthlySales } from './components/MonthlySales'
 import { RepBoard } from './components/RepBoard'
+import { CustomerYearField } from './components/CustomerYearField'
 import { ViewSwitch } from './components/ViewSwitch'
 import { YearReview } from './components/YearReview'
 import {
@@ -50,7 +51,11 @@ import {
   initialReviewGrain,
   yearIsInFile,
   yearStretch,
+  yearCustomerLines,
+  yearCustomerOptions,
+  yearMonthSeries,
   yearSummaryFor,
+  yearTotals,
   type ReviewGrain,
 } from './lib/yearView'
 import { forecastScopeNote, reviewTarget, workingDayForecast } from './lib/forecast'
@@ -120,6 +125,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters | null>(null)
   const [grain, setGrain] = useState<ReviewGrain>(initialReviewGrain)
+  const [yearCustomer, setYearCustomer] = useState<string | null>(null)
   const [monthPin, setMonthPin] = useState<ReviewMonthPin | null>(null)
   const [importing, setImporting] = useState(false)
   const [importNote, setImportNote] = useState<string | null>(null)
@@ -308,8 +314,18 @@ export default function App() {
       filters.salesperson === 'all'
         ? teamLines
         : teamLines.filter((row) => row.salesperson === filters.salesperson)
-    return yearSummaryFor(scoped, stretch, filters.salesperson)
-  }, [filters, showYear, teamLines, throughKey])
+    const summary = yearSummaryFor(scoped, stretch, filters.salesperson)
+    const options = yearCustomerOptions(scoped, stretch)
+    if (!yearCustomer) return { ...summary, options, picked: null, customerTotals: null, customerMonths: null }
+    const lines = yearCustomerLines(scoped, yearCustomer)
+    return {
+      ...summary,
+      options,
+      picked: yearCustomer,
+      customerTotals: yearTotals(lines, stretch),
+      customerMonths: yearMonthSeries(lines, stretch),
+    }
+  }, [filters, showYear, teamLines, throughKey, yearCustomer])
   const priorYearInFile = useMemo(
     () => (showYear && throughKey ? yearIsInFile(canonicalLines, yearStretch(throughKey).priorYear) : false),
     [canonicalLines, showYear, throughKey],
@@ -505,11 +521,24 @@ export default function App() {
         grain={grain}
         disabled={importing}
         onChange={setGrain}
+        accessory={
+          grain === 'year' && yearSummary ? (
+            <CustomerYearField
+              options={yearSummary.options}
+              value={yearCustomer}
+              disabled={importing}
+              onSelect={setYearCustomer}
+              onClear={() => setYearCustomer(null)}
+            />
+          ) : null
+        }
         note={
           grain === 'year'
-            ? stretch
-              ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}.`
-              : 'Choose a review week to set the year-to-date cutoff.'
+            ? yearCustomer
+              ? 'Showing one customer. Clear × to go back to the team Year view.'
+              : stretch
+                ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}. Pick a customer here, or click a name in Top customers, to compare that customer’s years.`
+                : 'Choose a review week to set the year-to-date cutoff.'
             : null
         }
       />
@@ -517,14 +546,16 @@ export default function App() {
       {grain === 'year' && stretch && yearSummary ? (
         <YearReview
           stretch={stretch}
-          totals={yearSummary.totals}
-          months={yearSummary.months}
+          totals={yearSummary.customerTotals ?? yearSummary.totals}
+          months={yearSummary.customerMonths ?? yearSummary.months}
           customers={yearSummary.customers}
           reps={yearSummary.reps}
-          followUp={yearSummary.followUp}
+          followUp={yearCustomer ? null : yearSummary.followUp}
           salesperson={filters.salesperson}
           priorYearInFile={priorYearInFile}
           sourceNote={sourceNote}
+          customer={yearCustomer}
+          onSelectCustomer={setYearCustomer}
         />
       ) : null}
 

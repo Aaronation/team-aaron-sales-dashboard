@@ -19,7 +19,10 @@ import {
   formatYearDelta,
   initialReviewGrain,
   reviewGrainLabel,
+  customerMatchesQuery,
   yearAxisTicks,
+  yearCustomerLines,
+  yearCustomerOptions,
   yearIsInFile,
   yearFollowUpAccounts,
   yearMonthSeries,
@@ -345,6 +348,53 @@ describe('compact year columns', () => {
     expect(yearAxisTicks(2_600_000).slice(1).map((tick) => formatCompactMoney(tick))).toEqual(['$1.5m', '$3.0m'])
     expect(yearAxisTicks(800_000)).toEqual([0, 500_000, 1_000_000])
     expect(yearAxisTicks(Number.NaN)).toEqual([0])
+  })
+})
+
+describe('year customer compare', () => {
+  const stretch = yearStretch('2026-10-18')
+
+  it('groups the wGAL Vision name into one customer the search can find', () => {
+    const items = [
+      line('2026-02-02', 400, { customer: 'Vision', invoice: 'short', salesperson: 'Aaron Chang' }),
+      line('2026-03-03', 250, {
+        customer: '駿業電腦用品公司 Vision computer',
+        invoice: 'long',
+        salesperson: 'Kelvin Lai',
+      }),
+      line('2025-02-02', 100, { customer: 'Vision', invoice: 'last', salesperson: 'Aaron Chang' }),
+      line('2026-04-04', 80, { customer: 'New Vision Technology Ltd', invoice: 'other' }),
+    ]
+    const options = yearCustomerOptions(items, stretch)
+    expect(options.map((row) => row.name)).toEqual(['Vision', 'New Vision Technology Ltd'])
+    expect(options[0]).toMatchObject({ current: 650, prior: 100 })
+    expect(yearCustomerOptions(items, stretch).filter((row) => customerMatchesQuery('vis', row.name)).map((row) => row.name)).toEqual([
+      'Vision',
+      'New Vision Technology Ltd',
+    ])
+    expect(customerMatchesQuery('駿業電腦用品公司 Vision computer', 'Vision')).toBe(true)
+    const vision = yearCustomerLines(items, 'Vision')
+    expect(yearTotals(vision, stretch)).toMatchObject({ current: 650, prior: 100 })
+    const aaron = yearCustomerLines(
+      items.filter((row) => row.salesperson === 'Aaron Chang'),
+      'Vision',
+    )
+    expect(yearTotals(aaron, stretch)).toMatchObject({ current: 400, prior: 100 })
+    expect(yearMonthSeries(aaron, stretch).find((month) => month.monthKey === '2026-02')?.current).toBe(400)
+  })
+
+  it('uses an em dash when 2025 is absent and $0k when that year is loaded but the customer is zero', () => {
+    const onlyThisYear = [line('2026-05-05', 40, { customer: 'Aeon', invoice: 'now' })]
+    expect(yearIsInFile(onlyThisYear, 2025)).toBe(false)
+    expect(yearTotals(yearCustomerLines(onlyThisYear, 'Aeon'), stretch).prior).toBe(0)
+    expect(formatPriorYearMoney(0, false)).toBe('—')
+    const both = [
+      ...onlyThisYear,
+      line('2025-01-01', 10, { customer: 'Harbour', invoice: 'other-year' }),
+    ]
+    expect(yearIsInFile(both, 2025)).toBe(true)
+    expect(yearTotals(yearCustomerLines(both, 'Aeon'), stretch).prior).toBe(0)
+    expect(formatPriorYearMoney(0, true)).toBe('$0k')
   })
 })
 

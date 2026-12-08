@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { REVIEW_GRAINS, reviewGrainLabel, type ReviewGrain } from '../lib/yearView'
 
 type Props = {
@@ -5,9 +6,10 @@ type Props = {
   onChange: (grain: ReviewGrain) => void
   disabled?: boolean
   note: string | null
+  accessory?: ReactNode
 }
 
-export function ViewSwitch({ grain, onChange, disabled = false, note }: Props) {
+export function ViewSwitch({ grain, onChange, disabled = false, note, accessory = null }: Props) {
   return (
     <div className="view-row">
       <div className="view-row__field">
@@ -30,6 +32,7 @@ export function ViewSwitch({ grain, onChange, disabled = false, note }: Props) {
           })}
         </div>
       </div>
+      {accessory}
       {note ? <p className="view-row__note">{note}</p> : null}
     </div>
   )
