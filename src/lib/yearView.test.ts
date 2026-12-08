@@ -1,6 +1,9 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { CustomerYearField } from '../components/CustomerYearField'
 import {
   currentSalespeople,
   formatCompactMoney,
@@ -395,6 +398,31 @@ describe('year customer compare', () => {
     expect(yearIsInFile(both, 2025)).toBe(true)
     expect(yearTotals(yearCustomerLines(both, 'Aeon'), stretch).prior).toBe(0)
     expect(formatPriorYearMoney(0, true)).toBe('$0k')
+  })
+
+  it('uses the amber filled border only when a customer is selected', () => {
+    const filled = renderToStaticMarkup(
+      createElement(CustomerYearField, {
+        options: [],
+        value: 'Vision',
+        onSelect: () => undefined,
+        onClear: () => undefined,
+      }),
+    )
+    expect(filled).toContain('customer-year__control is-filled')
+    const idle = renderToStaticMarkup(
+      createElement(CustomerYearField, {
+        options: [],
+        value: null,
+        onSelect: () => undefined,
+        onClear: () => undefined,
+      }),
+    )
+    expect(idle).toContain('customer-year__control')
+    expect(idle).not.toContain('is-filled')
+    const css = readFileSync('src/App.css', 'utf8')
+    expect(css).toMatch(/\.customer-year__control\.is-filled\s*\{[^}]*border-color:\s*var\(--amber\)/)
+    expect(css).toMatch(/\.customer-year__control\.is-filled\s*\{[^}]*box-shadow:[^;]*var\(--amber-wash\)/)
   })
 })
 

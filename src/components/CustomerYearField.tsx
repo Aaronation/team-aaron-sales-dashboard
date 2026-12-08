@@ -56,7 +56,7 @@ export function CustomerYearField({ options, value, disabled = false, onSelect, 
       <label className="customer-year__label" htmlFor={`${listId}-input`}>
         Customer
       </label>
-      <div className="customer-year__control">
+      <div className={value && !typing ? 'customer-year__control is-filled' : 'customer-year__control'}>
         <input
           id={`${listId}-input`}
           role="combobox"
