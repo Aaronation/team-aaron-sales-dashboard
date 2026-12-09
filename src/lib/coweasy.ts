@@ -101,13 +101,15 @@ export function isCoweasyMatrix(rows: unknown[][]): boolean {
 }
 
 /**
- * Staff code off the front of Agent. Aaron joins the current roster.
+ * Staff code off the front of Agent. Aaron, Kelvin, and Kenny join the current roster.
  * Yan, Davy, and Jovy Lam stay their own names and roll into Former salesperson.
  */
 export function coweasySalesperson(agent: string): string | null {
   const stripped = agent.replace(/\s+/g, ' ').trim().replace(/^[A-Za-z]?\d+\s+/, '').trim()
   if (!stripped) return null
   if (/^aaron(?:\s+chang)?$/i.test(stripped)) return AARON_ROSTER_NAME
+  if (/^kelvin(?:\s+lai)?$/i.test(stripped)) return 'Kelvin Lai'
+  if (/^kenny(?:\s+ma)?$/i.test(stripped)) return 'Kenny Ma'
   if (/^exhibition$/i.test(stripped)) return 'Exhibition'
   return stripped
 }

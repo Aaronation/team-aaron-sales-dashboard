@@ -286,8 +286,10 @@ describe('Coweasy Sales by Customers', () => {
     expect(items.some((row) => row.customer === 'Harbour' && row.invoice === 'GAL25-11-03-001')).toBe(false)
   })
 
-  it('maps Aaron onto the roster and leaves the other agents as former names', () => {
+  it('maps Aaron, Kelvin, and Kenny onto the roster and leaves the other agents as former names', () => {
     expect(coweasySalesperson('S009 Aaron')).toBe('Aaron Chang')
+    expect(coweasySalesperson('S003 Kelvin')).toBe('Kelvin Lai')
+    expect(coweasySalesperson('S004 Kenny')).toBe('Kenny Ma')
     expect(coweasySalesperson('S001 Yan')).toBe('Yan')
     expect(coweasySalesperson('S002 Davy')).toBe('Davy')
     expect(coweasySalesperson('S014 Jovy Lam')).toBe('Jovy Lam')

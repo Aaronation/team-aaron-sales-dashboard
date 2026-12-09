@@ -256,19 +256,21 @@ export function YearReview({
             Follow up
             <span className="follow-up__count">{` · ${accountCountLabel(followUp.length)}`}</span>
           </h2>
-          <p className="year-panel__caption">Last year’s same YTD window / full last year.</p>
+          <p className="year-panel__caption">
+            Top 20 still behind last year’s same period, largest gap first.
+          </p>
           {followUp.length === 0 ? (
             <p className="monthly__empty">No accounts to chase for this year.</p>
           ) : (
             <CompareTable
-              currentLabel="Window"
-              priorLabel="Full year"
+              currentLabel={thisLabel}
+              priorLabel={priorLabel}
               priorYearInFile={priorYearInFile}
               rows={followUp.map((account) => ({
                 id: account.name,
                 name: displayCustomer(account.name),
-                current: account.windowAmount,
-                prior: account.fullYearAmount,
+                current: account.current,
+                prior: account.windowAmount,
               }))}
             />
           )}

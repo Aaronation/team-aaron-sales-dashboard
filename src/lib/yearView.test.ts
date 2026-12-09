@@ -9,6 +9,7 @@ import {
   formatCompactMoney,
   isoWeekKey,
   reviewWindow,
+  sameSalesperson,
 } from './aggregates'
 import { reconcileFilters } from './filters'
 import type { LineItem, SalesPayload } from './types'
@@ -27,6 +28,7 @@ import {
   yearCustomerLines,
   yearCustomerOptions,
   yearIsInFile,
+  yearSummaryFor,
   yearFollowUpAccounts,
   yearMonthSeries,
   yearSalespersonRows,
@@ -197,7 +199,7 @@ describe('year follow up', () => {
     expect(yearFollowUpAccounts([line('2025-03-01', 40)], stretch, 'all')).toBeNull()
   })
 
-  it('includes customers who bought in the full prior year and have nothing this year-to-date', () => {
+  it('lists customers still behind last year’s same stretch, including ones who bought this year', () => {
     const items = [
       line('2025-03-01', 80, { customer: 'Early', invoice: 'e' }),
       line('2025-12-20', 40, { customer: 'December Only', invoice: 'd' }),
@@ -212,14 +214,14 @@ describe('year follow up', () => {
     ]
     const aaron = yearFollowUpAccounts(items, stretch, 'Aaron Chang')
     expect(aaron).toEqual([
-      { name: 'Early', windowAmount: 80, fullYearAmount: 80 },
-      { name: 'December Only', windowAmount: 0, fullYearAmount: 40 },
-      { name: 'YOHO 友和', windowAmount: 20, fullYearAmount: 20 },
-      { name: 'After Cutoff', windowAmount: 12, fullYearAmount: 12 },
+      { name: 'Still Buying', current: 10, windowAmount: 200, gap: 190 },
+      { name: 'Early', current: 0, windowAmount: 80, gap: 80 },
+      { name: 'YOHO 友和', current: 0, windowAmount: 20, gap: 20 },
+      { name: 'After Cutoff', current: 0, windowAmount: 12, gap: 12 },
     ])
     expect(aaron?.some((account) => account.name.includes('星馳'))).toBe(false)
     expect(yearFollowUpAccounts(items, stretch, 'Kelvin Lai')).toEqual([
-      { name: 'Kelvin Account', windowAmount: 9, fullYearAmount: 9 },
+      { name: 'Kelvin Account', current: 0, windowAmount: 9, gap: 9 },
     ])
   })
 })
@@ -398,6 +400,50 @@ describe('year customer compare', () => {
     expect(yearIsInFile(both, 2025)).toBe(true)
     expect(yearTotals(yearCustomerLines(both, 'Aeon'), stretch).prior).toBe(0)
     expect(formatPriorYearMoney(0, true)).toBe('$0k')
+  })
+
+  it('keeps a rep’s 2025 on Top customers when Coweasy stored the short roster name', () => {
+    const stretch = yearStretch('2026-10-18')
+    const items = [
+      line('2026-04-04', 500, { customer: 'Vision', salesperson: 'Aaron Chang', invoice: 'now' }),
+      line('2025-04-04', 320, {
+        customer: '駿業電腦用品公司 Vision computer',
+        salesperson: 'Aaron',
+        invoice: 'then-long',
+      }),
+      line('2025-04-04', 900, { customer: 'Vision', salesperson: 'Yan', invoice: 'yan' }),
+      line('2026-05-05', 40, { customer: 'Harbour', salesperson: 'Kelvin Lai', invoice: 'k-now' }),
+      line('2025-05-05', 70, { customer: 'Harbour', salesperson: 'Kelvin', invoice: 'k-then' }),
+    ]
+    const aaron = items.filter((row) => sameSalesperson(row.salesperson, 'Aaron Chang'))
+    const top = yearSummaryFor(aaron, stretch, 'Aaron Chang').customers.find((row) => row.name === 'Vision')
+    expect(top).toMatchObject({ current: 500, prior: 320 })
+    const kelvin = items.filter((row) => sameSalesperson(row.salesperson, 'Kelvin Lai'))
+    const harbour = yearSummaryFor(kelvin, stretch, 'Kelvin Lai').customers.find((row) => row.name === 'Harbour')
+    expect(harbour).toMatchObject({ current: 40, prior: 70 })
+    const everyone = yearCustomerLines(items, 'Vision')
+    expect(yearTotals(everyone, stretch)).toMatchObject({ current: 500, prior: 1220 })
+    expect(yearMonthSeries(everyone, stretch).find((month) => month.label === 'Apr')).toMatchObject({
+      current: 500,
+      prior: 1220,
+    })
+    const all = yearSummaryFor(items, stretch, 'all')
+    expect(all.reps.find((row) => row.id === 'Kelvin Lai')).toMatchObject({ current: 40, prior: 70 })
+    expect(all.customers.find((row) => row.name === 'Harbour')).toMatchObject({ current: 40, prior: 70 })
+  })
+
+  it('lists the top 20 customers still behind last year’s same stretch', () => {
+    const stretch = yearStretch('2026-06-30')
+    const items = Array.from({ length: 21 }, (_, index) => [
+      line('2026-02-01', index, { customer: `Shop ${index}`, salesperson: 'Kenny Ma', invoice: `n-${index}` }),
+      line('2025-02-01', 1000 - index, { customer: `Shop ${index}`, salesperson: 'Kenny', invoice: `p-${index}` }),
+    ]).flat()
+    const rows = yearFollowUpAccounts(items, stretch, 'Kenny Ma')
+    expect(rows).toHaveLength(20)
+    expect(rows?.[0]).toMatchObject({ name: 'Shop 0', current: 0, windowAmount: 1000, gap: 1000 })
+    expect(rows?.[19]?.name).toBe('Shop 19')
+    expect(rows?.some((row) => row.name === 'Shop 20')).toBe(false)
+    expect(rows?.every((row) => row.current < row.windowAmount)).toBe(true)
   })
 
   it('uses the amber filled border only when a customer is selected', () => {

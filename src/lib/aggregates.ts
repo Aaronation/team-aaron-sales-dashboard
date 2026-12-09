@@ -30,6 +30,24 @@ export function isCurrentSalesperson(name: string | null | undefined): boolean {
 }
 
 /**
+ * Roster spelling for Aaron, Kelvin, and Kenny.
+ * Coweasy often stores the first name only (`Aaron`, `Kelvin`, `Kenny`).
+ */
+export function canonicalRosterName(name: string | null | undefined): string | null {
+  if (!name) return null
+  const text = name.replace(/\s+/g, ' ').trim()
+  if (/^aaron(?:\s+chang)?$/i.test(text)) return 'Aaron Chang'
+  if (/^kelvin(?:\s+lai)?$/i.test(text)) return 'Kelvin Lai'
+  if (/^kenny(?:\s+ma)?$/i.test(text)) return 'Kenny Ma'
+  return text
+}
+
+export function sameSalesperson(rowName: string | null | undefined, selected: string): boolean {
+  if (selected === 'all') return true
+  return canonicalRosterName(rowName) === canonicalRosterName(selected)
+}
+
+/**
  * Roster names that actually have lines, in roster order.
  * Departed names stay out of the salesperson filter.
  */

@@ -41,6 +41,7 @@ import {
   uniqueInvoices,
   uniqueSorted,
   reviewWindow,
+  sameSalesperson,
   weekLabel,
   type ReviewMonthPin,
 } from './lib/aggregates'
@@ -313,11 +314,11 @@ export default function App() {
     const scoped =
       filters.salesperson === 'all'
         ? teamLines
-        : teamLines.filter((row) => row.salesperson === filters.salesperson)
+        : teamLines.filter((row) => sameSalesperson(row.salesperson, filters.salesperson))
     const summary = yearSummaryFor(scoped, stretch, filters.salesperson)
-    const options = yearCustomerOptions(scoped, stretch)
+    const options = yearCustomerOptions(teamLines, stretch)
     if (!yearCustomer) return { ...summary, options, picked: null, customerTotals: null, customerMonths: null }
-    const lines = yearCustomerLines(scoped, yearCustomer)
+    const lines = yearCustomerLines(teamLines, yearCustomer)
     return {
       ...summary,
       options,

@@ -3,8 +3,10 @@ import {
   addMonthsClamped,
   formatCompactMoney,
   formatMonthShort,
+  canonicalRosterName,
   isCurrentSalesperson,
   pctDelta,
+  sameSalesperson,
   shortName,
 } from './aggregates'
 import { canonicalizeCustomers, customerMatchKey } from './partnerAliases'
@@ -90,11 +92,15 @@ export type YearRepRow = {
 
 export type YearFollowUpAccount = {
   name: string
-  /** Last year’s same year-to-date window. Zero when they bought later in that year. */
+  /** This year-to-date through the cutoff. */
+  current: number
+  /** Last year’s same year-to-date window. */
   windowAmount: number
-  /** Full previous calendar year. The list is ranked by this. */
-  fullYearAmount: number
+  /** Last year’s same window minus this year. The list is ranked by this. */
+  gap: number
 }
+
+export const YEAR_FOLLOW_UP_LIMIT = 20
 
 function inRange(date: string, start: string, end: string): boolean {
   return date >= start && date <= end
@@ -219,8 +225,8 @@ export function yearSalespersonRows(items: LineItem[], stretch: YearStretch, sal
     if (!row.date) continue
     const side = sideFor(row.date, stretch)
     if (!side) continue
-    const name = row.salesperson || 'Unassigned'
-    if (salesperson !== 'all' && name !== salesperson) continue
+    const name = canonicalRosterName(row.salesperson) || 'Unassigned'
+    if (!sameSalesperson(name, salesperson)) continue
     const cell = totals.get(name) ?? { current: 0, prior: 0 }
     cell[side] += row.totalAmount || 0
     totals.set(name, cell)
@@ -270,10 +276,26 @@ export function yearSalespersonRows(items: LineItem[], stretch: YearStretch, sal
   return rows
 }
 
+function rankYearFollowUp(
+  current: Map<string, number>,
+  priorWindow: Map<string, number>,
+): YearFollowUpAccount[] {
+  const names = new Set([...current.keys(), ...priorWindow.keys()])
+  return [...names]
+    .map((name) => {
+      const thisYear = current.get(name) ?? 0
+      const lastYear = priorWindow.get(name) ?? 0
+      return { name, current: thisYear, windowAmount: lastYear, gap: lastYear - thisYear }
+    })
+    .filter((row) => row.gap > 0)
+    .sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name))
+    .slice(0, YEAR_FOLLOW_UP_LIMIT)
+}
+
 /**
- * Customers to chase for one salesperson in the year view.
- * Each bought something in the full previous calendar year and has nothing in
- * this year-to-date. Ranked by that full year. `salesperson === 'all'` returns null.
+ * Top customers still behind last year’s same year-to-date, for one salesperson.
+ * A customer with some sales this year stays on the list while this year is lower.
+ * Ranked by the gap, largest first. `salesperson === 'all'` returns null.
  */
 export function yearFollowUpAccounts(
   items: LineItem[],
@@ -282,32 +304,19 @@ export function yearFollowUpAccounts(
 ): YearFollowUpAccount[] | null {
   if (salesperson === 'all') return null
   const named = canonicalizeCustomers(items)
-  const fullStart = `${stretch.priorYear}-01-01`
-  const fullEnd = `${stretch.priorYear}-12-31`
   const current = new Map<string, number>()
   const windowTotals = new Map<string, number>()
-  const fullTotals = new Map<string, number>()
   for (const row of named) {
-    if (!row.date || !row.customer || row.salesperson !== salesperson) continue
+    if (!row.date || !row.customer || !sameSalesperson(row.salesperson, salesperson)) continue
     const amount = row.totalAmount || 0
     if (inRange(row.date, stretch.thisStart, stretch.thisEnd)) {
       current.set(row.customer, (current.get(row.customer) ?? 0) + amount)
-    }
-    if (inRange(row.date, fullStart, fullEnd)) {
-      fullTotals.set(row.customer, (fullTotals.get(row.customer) ?? 0) + amount)
     }
     if (inRange(row.date, stretch.priorStart, stretch.priorEnd)) {
       windowTotals.set(row.customer, (windowTotals.get(row.customer) ?? 0) + amount)
     }
   }
-  return [...fullTotals.entries()]
-    .filter(([name, fullYearAmount]) => fullYearAmount > 0 && (current.get(name) ?? 0) === 0)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([name, fullYearAmount]) => ({
-      name,
-      windowAmount: windowTotals.get(name) ?? 0,
-      fullYearAmount,
-    }))
+  return rankYearFollowUp(current, windowTotals)
 }
 
 export type YearSummary = {
@@ -319,14 +328,13 @@ export type YearSummary = {
 }
 
 /**
- * Year scorecard in one walk. Totals, months, and top customers use `items`
- * as given. Pass the salesperson’s own lines when a rep is selected.
+ * Year scorecard in one walk. Totals and months use every line passed in.
+ * Top customers, the rep row, and Follow up use the selected salesperson.
+ * Aaron, Kelvin, and Kenny match the short Coweasy names.
  */
 export function yearSummaryFor(items: LineItem[], stretch: YearStretch, salesperson: string): YearSummary {
   const named = canonicalizeCustomers(items)
   const lastMonth = Number(stretch.thisEnd.slice(5, 7))
-  const fullStart = `${stretch.priorYear}-01-01`
-  const fullEnd = `${stretch.priorYear}-12-31`
   const thisYear = String(stretch.thisYear)
   const priorYear = String(stretch.priorYear)
   let current = 0
@@ -338,7 +346,6 @@ export function yearSummaryFor(items: LineItem[], stretch: YearStretch, salesper
   const repTotals = new Map<string, { current: number; prior: number }>()
   const followCurrent = salesperson === 'all' ? null : new Map<string, number>()
   const followWindow = salesperson === 'all' ? null : new Map<string, number>()
-  const followFull = salesperson === 'all' ? null : new Map<string, number>()
 
   for (const row of named) {
     if (!row.date) continue
@@ -353,26 +360,24 @@ export function yearSummaryFor(items: LineItem[], stretch: YearStretch, salesper
         if (side === 'current' && year === thisYear) currentMonths[month - 1] += amount
         else if (side === 'prior' && year === priorYear) priorMonths[month - 1] += amount
       }
-      const name = row.salesperson || 'Unassigned'
-      if (salesperson === 'all' || name === salesperson) {
+      const name = canonicalRosterName(row.salesperson) || 'Unassigned'
+      if (sameSalesperson(name, salesperson)) {
         const cell = repTotals.get(name) ?? { current: 0, prior: 0 }
         cell[side] += amount
         repTotals.set(name, cell)
       }
     }
-    if (row.customer) {
+    const inRep = sameSalesperson(row.salesperson, salesperson)
+    if (row.customer && inRep) {
       if (side === 'current') {
         customerCurrent.set(row.customer, (customerCurrent.get(row.customer) ?? 0) + amount)
       } else if (side === 'prior') {
         customerPrior.set(row.customer, (customerPrior.get(row.customer) ?? 0) + amount)
       }
     }
-    if (followFull && row.customer && row.salesperson === salesperson) {
+    if (followCurrent && row.customer && inRep) {
       if (inRange(row.date, stretch.thisStart, stretch.thisEnd)) {
-        followCurrent?.set(row.customer, (followCurrent.get(row.customer) ?? 0) + amount)
-      }
-      if (inRange(row.date, fullStart, fullEnd)) {
-        followFull.set(row.customer, (followFull.get(row.customer) ?? 0) + amount)
+        followCurrent.set(row.customer, (followCurrent.get(row.customer) ?? 0) + amount)
       }
       if (inRange(row.date, stretch.priorStart, stretch.priorEnd)) {
         followWindow?.set(row.customer, (followWindow.get(row.customer) ?? 0) + amount)
@@ -439,16 +444,7 @@ export function yearSummaryFor(items: LineItem[], stretch: YearStretch, salesper
   }
 
   const followUp =
-    followFull == null
-      ? null
-      : [...followFull.entries()]
-          .filter(([name, fullYearAmount]) => fullYearAmount > 0 && (followCurrent?.get(name) ?? 0) === 0)
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .map(([name, fullYearAmount]) => ({
-            name,
-            windowAmount: followWindow?.get(name) ?? 0,
-            fullYearAmount,
-          }))
+    followCurrent == null || followWindow == null ? null : rankYearFollowUp(followCurrent, followWindow)
 
   return {
     totals: { current, prior, delta: current - prior, deltaPct: pctDelta(current, prior) },
