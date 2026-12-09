@@ -257,22 +257,31 @@ export function YearReview({
             <span className="follow-up__count">{` · ${accountCountLabel(followUp.length)}`}</span>
           </h2>
           <p className="year-panel__caption">
-            Top 20 still behind last year’s same period, largest gap first.
+            Top 10 still behind last year’s same period, largest gap first.
           </p>
           {followUp.length === 0 ? (
             <p className="monthly__empty">No accounts to chase for this year.</p>
           ) : (
-            <CompareTable
-              currentLabel={thisLabel}
-              priorLabel={priorLabel}
-              priorYearInFile={priorYearInFile}
-              rows={followUp.map((account) => ({
-                id: account.name,
-                name: displayCustomer(account.name),
-                current: account.current,
-                prior: account.windowAmount,
-              }))}
-            />
+            <>
+              <div className="compare-head">
+                <span />
+                <span>Behind</span>
+                <span>{thisLabel}</span>
+                <span>{priorLabel}</span>
+              </div>
+              <ul className="compare-list">
+                {followUp.map((account) => (
+                  <li key={account.name} className="compare-row">
+                    <span className="compare-name">{displayCustomer(account.name)}</span>
+                    <span className="compare-now">{formatCompactMoney(account.gap)}</span>
+                    <span className="compare-now">{formatCompactMoney(account.current)}</span>
+                    <span className="compare-prior">
+                      {formatPriorYearMoney(account.windowAmount, priorYearInFile)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </figure>
       ) : null}

@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CustomerYearField } from '../components/CustomerYearField'
+import { YearReview } from '../components/YearReview'
 import {
   currentSalespeople,
   formatCompactMoney,
@@ -224,6 +225,40 @@ describe('year follow up', () => {
       { name: 'Kelvin Account', current: 0, windowAmount: 9, gap: 9 },
     ])
   })
+
+  it('shows the gap, this year, and last year, and hides the list while a customer is selected', () => {
+    const account = { name: 'Behind Shop', current: 10_000, windowAmount: 40_000, gap: 30_000 }
+    const shared = {
+      stretch,
+      totals: { current: 10_000, prior: 40_000, delta: -30_000, deltaPct: -0.75 },
+      months: [],
+      customers: [],
+      reps: [],
+      salesperson: 'Kenny Ma',
+      priorYearInFile: true,
+      sourceNote: '',
+      onSelectCustomer: () => undefined,
+    }
+    const html = renderToStaticMarkup(
+      createElement(YearReview, { ...shared, followUp: [account], customer: null }),
+    )
+    expect(html).toContain('Top 10 still behind last year’s same period, largest gap first.')
+    const follow = html.slice(html.indexOf('Follow up'))
+    expect(follow.indexOf('Behind')).toBeLessThan(follow.indexOf('2026'))
+    expect(follow.indexOf('2026')).toBeLessThan(follow.indexOf('2025'))
+    const row = html.slice(html.indexOf('Behind Shop'))
+    expect(row.indexOf('$30k')).toBeGreaterThan(-1)
+    expect(row.indexOf('$30k')).toBeLessThan(row.indexOf('$10k'))
+    expect(row.indexOf('$10k')).toBeLessThan(row.indexOf('$40k'))
+    const hidden = renderToStaticMarkup(
+      createElement(YearReview, { ...shared, followUp: [account], customer: 'Vision' }),
+    )
+    expect(hidden).not.toContain('Follow up')
+    const css = readFileSync('src/App.css', 'utf8')
+    expect(css).toMatch(
+      /\.year-panel--follow \.compare-head,\s*\.year-panel--follow \.compare-row\s*\{[^}]*repeat\(3, minmax\(8ch, max-content\)\)/,
+    )
+  })
 })
 
 describe('former salesperson rollup', () => {
@@ -432,17 +467,17 @@ describe('year customer compare', () => {
     expect(all.customers.find((row) => row.name === 'Harbour')).toMatchObject({ current: 40, prior: 70 })
   })
 
-  it('lists the top 20 customers still behind last year’s same stretch', () => {
+  it('lists the top 10 customers still behind last year’s same stretch', () => {
     const stretch = yearStretch('2026-06-30')
     const items = Array.from({ length: 21 }, (_, index) => [
       line('2026-02-01', index, { customer: `Shop ${index}`, salesperson: 'Kenny Ma', invoice: `n-${index}` }),
       line('2025-02-01', 1000 - index, { customer: `Shop ${index}`, salesperson: 'Kenny', invoice: `p-${index}` }),
     ]).flat()
     const rows = yearFollowUpAccounts(items, stretch, 'Kenny Ma')
-    expect(rows).toHaveLength(20)
+    expect(rows).toHaveLength(10)
     expect(rows?.[0]).toMatchObject({ name: 'Shop 0', current: 0, windowAmount: 1000, gap: 1000 })
-    expect(rows?.[19]?.name).toBe('Shop 19')
-    expect(rows?.some((row) => row.name === 'Shop 20')).toBe(false)
+    expect(rows?.[9]?.name).toBe('Shop 9')
+    expect(rows?.some((row) => row.name === 'Shop 10')).toBe(false)
     expect(rows?.every((row) => row.current < row.windowAmount)).toBe(true)
   })
 

@@ -100,7 +100,7 @@ export type YearFollowUpAccount = {
   gap: number
 }
 
-export const YEAR_FOLLOW_UP_LIMIT = 20
+export const YEAR_FOLLOW_UP_LIMIT = 10
 
 function inRange(date: string, start: string, end: string): boolean {
   return date >= start && date <= end
@@ -293,7 +293,7 @@ function rankYearFollowUp(
 }
 
 /**
- * Top customers still behind last year’s same year-to-date, for one salesperson.
+ * Top 10 customers still behind last year’s same year-to-date, for one salesperson.
  * A customer with some sales this year stays on the list while this year is lower.
  * Ranked by the gap, largest first. `salesperson === 'all'` returns null.
  */
