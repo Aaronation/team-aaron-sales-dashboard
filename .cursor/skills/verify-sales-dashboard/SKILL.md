@@ -34,7 +34,7 @@ Start the app for verification (not `npm run dev`, which takes port 5173, and no
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs launch
 ```
 
-That runs `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4174 --strictPort` in the repo root, then runs doctor. Ready means the process is alive, `GET /` contains `<title>Team Aaron · Weekly manager review</title>`, the served seed bytes match `public/data/sales-line-items.json`, and a throwaway browser shows the heading `Weekly manager review` plus the regions `Import raw data`, `Weekly scorecard`, `Targets and forecast`, and `Monthly sales`. `Loading weekly review…` is not ready. Launch exits non-zero and stops its own pid if that bar is not met.
+That runs `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4174 --strictPort` in the repo root, then runs doctor. Ready means the process is alive, `GET /` contains `<title>Team Aaron · Weekly manager review</title>`, the served seed bytes match `public/data/sales-line-items.json`, and a throwaway browser shows the heading `Weekly manager review` plus the regions `Import raw data`, `Weekly scorecard`, `Targets and forecast`, and `Rep month-over-month`. Monthly sales is on the Month view, not the default Week view. `Loading weekly review…` is not ready. Launch exits non-zero and stops its own pid if that bar is not met.
 
 Stdout includes `ready=yes`, `run_id=`, `base_url=` (`http://127.0.0.1:4174` unless `VERIFY_PORT` is set), and `evidence_dir=`.
 

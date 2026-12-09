@@ -7,13 +7,15 @@ import { KpiRow } from './components/KpiRow'
 import { LineTable } from './components/LineTable'
 import { MonthlySales } from './components/MonthlySales'
 import { RepBoard } from './components/RepBoard'
+import { CustomerYearField } from './components/CustomerYearField'
+import { ViewSwitch } from './components/ViewSwitch'
+import { YearReview } from './components/YearReview'
 import {
+  currentSalespeople,
   dailyTrend,
-  filterByDateRange,
   filterIgnoringWeek,
-  filterItems,
   asp,
-  filterMtdThroughWeek,
+  selectReviewLines,
   formatMonthLabel,
   groupBy,
   formatRangeLabel,
@@ -39,17 +41,32 @@ import {
   uniqueInvoices,
   uniqueSorted,
   reviewWindow,
+  sameSalesperson,
   weekLabel,
   type ReviewMonthPin,
 } from './lib/aggregates'
 import { customerWorkingDayMom, followUpAccounts, modelRepStacks, monthDailyComparison } from './lib/chartSeries'
-import { forecastForReview, forecastScopeNote, reviewTarget } from './lib/forecast'
+import { alignCoweasyDepartment } from './lib/coweasy'
+import {
+  coweasySourceNote,
+  initialReviewGrain,
+  yearIsInFile,
+  yearStretch,
+  yearCustomerLines,
+  yearCustomerOptions,
+  yearMonthSeries,
+  yearSummaryFor,
+  yearTotals,
+  type ReviewGrain,
+} from './lib/yearView'
+import { forecastScopeNote, reviewTarget, workingDayForecast } from './lib/forecast'
 import { mtdWorkingDays } from './lib/hkHolidays'
 import { initialFilters, reconcileFilters } from './lib/filters'
 import { ALL_REPS_SKU_BAR, customerBarColor } from './lib/palette'
 import { mergeImportedItems, type ImportMode } from './lib/ingest'
 import { canonicalizeCustomers } from './lib/partnerAliases'
 import { readImportFile, type LoadedImport } from './lib/readImportFile'
+import { reviewSurface } from './lib/reviewSurface'
 import type { Filters, LineItem, SalesPayload } from './lib/types'
 import {
   browserWorkingSetStore,
@@ -61,6 +78,7 @@ import {
 import './App.css'
 
 const workingSetStore = browserWorkingSetStore()
+const NO_LINES: LineItem[] = []
 
 async function fetchSeed(kind: 'data' | 'seed' = 'data'): Promise<SalesPayload> {
   const response = await fetch('/data/sales-line-items.json')
@@ -107,6 +125,8 @@ export default function App() {
   const [payload, setPayload] = useState<SalesPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters | null>(null)
+  const [grain, setGrain] = useState<ReviewGrain>(initialReviewGrain)
+  const [yearCustomer, setYearCustomer] = useState<string | null>(null)
   const [monthPin, setMonthPin] = useState<ReviewMonthPin | null>(null)
   const [importing, setImporting] = useState(false)
   const [importNote, setImportNote] = useState<string | null>(null)
@@ -163,123 +183,158 @@ export default function App() {
     [payload],
   )
   const weeks = useMemo(() => listWeekKeys(canonicalLines), [canonicalLines])
-  const salespeople = useMemo(
-    () => uniqueSorted(canonicalLines.map((row) => row.salesperson)),
-    [canonicalLines],
-  )
+  const salespeople = useMemo(() => currentSalespeople(canonicalLines), [canonicalLines])
   const departments = useMemo(
     () => uniqueSorted(canonicalLines.map((row) => row.department)),
     [canonicalLines],
   )
-  const entryDates = useMemo(
-    () => canonicalLines.map((row) => row.date),
-    [canonicalLines],
-  )
+  const dateExtent = useMemo(() => {
+    let from: string | null = null
+    let to: string | null = null
+    for (const row of canonicalLines) {
+      if (!row.date) continue
+      if (from == null || row.date < from) from = row.date
+      if (to == null || row.date > to) to = row.date
+    }
+    return { from, to }
+  }, [canonicalLines])
+  const invoiceCount = useMemo(() => uniqueInvoices(canonicalLines), [canonicalLines])
   const todayIso = hongKongToday()
   const reviewMonth = filters ? resolveReviewMonth(filters.weekKey, todayIso, monthPin) : null
   const reviewMonths = filters ? straddlingWeekMonths(filters.weekKey) : null
   const review =
     filters && reviewMonth && filters.weekKey !== 'all' ? reviewWindow(filters.weekKey, reviewMonth) : null
   const selectedRange = review?.range ?? null
-  const priorRange = selectedRange ? samePeriodLastMonth(selectedRange) : null
-  const workingDays = review
-    ? mtdWorkingDays(review.monthKey, review.throughDate, entryDates)
-    : { elapsed: 0, total: 0, holidaysLoaded: false, through: null }
+  const priorStart = selectedRange ? samePeriodLastMonth(selectedRange).start : null
+  const priorEnd = selectedRange ? samePeriodLastMonth(selectedRange).end : null
+  const throughDate = review?.throughDate ?? null
+  const surface = reviewSurface(grain)
+  const showPeriod = surface.scorecard
+  const showWeekDetail = surface.weekDetail
+  const showMonth = surface.monthly
+  const showYear = surface.year
+  const workingDays = useMemo(
+    () =>
+      reviewMonth && throughDate
+        ? mtdWorkingDays(reviewMonth, throughDate, canonicalLines.map((row) => row.date))
+        : { elapsed: 0, total: 0, holidaysLoaded: false, through: null },
+    [canonicalLines, reviewMonth, throughDate],
+  )
 
-  const thisWeek = useMemo(() => {
-    if (!payload || !filters) return []
-    return filterItems(canonicalLines, filters)
-  }, [canonicalLines, filters, payload])
-
-  const priorPeriod = useMemo(() => {
-    if (!payload || !filters || !priorRange) return []
-    return filterByDateRange(
-      canonicalLines,
-      filters,
-      priorRange.start,
-      priorRange.end,
-    )
-  }, [canonicalLines, filters, payload, priorRange])
-
-  const mtd = useMemo(() => {
-    if (!payload || !filters || filters.weekKey === 'all') return []
-    return filterMtdThroughWeek(canonicalLines, filters, filters.weekKey, reviewMonth ?? undefined)
-  }, [canonicalLines, filters, payload, reviewMonth])
+  const slice = useMemo(() => {
+    if (!showPeriod || !payload || !filters) return null
+    return selectReviewLines(canonicalLines, filters, priorStart, priorEnd, reviewMonth, throughDate)
+  }, [canonicalLines, filters, payload, priorEnd, priorStart, reviewMonth, showPeriod, throughDate])
+  const thisWeek = slice?.thisWeek ?? NO_LINES
+  const priorPeriod = slice?.priorPeriod ?? NO_LINES
+  const mtd = slice?.mtd ?? NO_LINES
+  const monthScoped = slice?.monthScoped ?? NO_LINES
 
   const bySp = useMemo(
-    () => groupByWithPrior(thisWeek, priorPeriod, (r) => r.salesperson),
-    [thisWeek, priorPeriod],
+    () => (showWeekDetail ? groupByWithPrior(thisWeek, priorPeriod, (r) => r.salesperson) : []),
+    [priorPeriod, showWeekDetail, thisWeek],
   )
   const byCust = useMemo(
-    () => groupByWithPrior(thisWeek, priorPeriod, (r) => r.customer),
-    [thisWeek, priorPeriod],
+    () => (showWeekDetail ? groupByWithPrior(thisWeek, priorPeriod, (r) => r.customer) : []),
+    [priorPeriod, showWeekDetail, thisWeek],
   )
   const bySku = useMemo(
-    () => groupByWithPrior(thisWeek, priorPeriod, (r) => r.productModel || r.sku),
-    [thisWeek, priorPeriod],
+    () => (showWeekDetail ? groupByWithPrior(thisWeek, priorPeriod, (r) => r.productModel || r.sku) : []),
+    [priorPeriod, showWeekDetail, thisWeek],
   )
-  const daily = useMemo(() => dailyTrend(thisWeek), [thisWeek])
+  const daily = useMemo(() => (showWeekDetail ? dailyTrend(thisWeek) : []), [showWeekDetail, thisWeek])
 
-  const monthScoped = useMemo(() => {
-    if (!payload || !filters) return []
-    return filterIgnoringWeek(canonicalLines, filters)
-  }, [canonicalLines, filters, payload])
-  const months = useMemo(() => monthlyTotals(monthScoped), [monthScoped])
+  const months = useMemo(
+    () => (showPeriod ? monthlyTotals(monthScoped) : []),
+    [monthScoped, showPeriod],
+  )
 
   const shareMonthKey = review?.monthKey ?? null
   const dayComparison = useMemo(
-    () => (shareMonthKey ? monthDailyComparison(monthScoped, shareMonthKey) : null),
-    [monthScoped, shareMonthKey],
+    () => (showMonth && shareMonthKey ? monthDailyComparison(monthScoped, shareMonthKey) : null),
+    [monthScoped, shareMonthKey, showMonth],
   )
-  const mtdThrough = review?.throughDate ?? null
   const customerMom = useMemo(
     () =>
-      shareMonthKey && mtdThrough
-        ? customerWorkingDayMom(monthScoped, shareMonthKey, mtdThrough)
+      showMonth && shareMonthKey && throughDate
+        ? customerWorkingDayMom(monthScoped, shareMonthKey, throughDate)
         : null,
-    [monthScoped, shareMonthKey, mtdThrough],
+    [monthScoped, shareMonthKey, showMonth, throughDate],
   )
   const followUp = useMemo(
     () =>
-      filters && shareMonthKey && mtdThrough
-        ? followUpAccounts(monthScoped, shareMonthKey, mtdThrough, filters.salesperson)
+      showMonth && filters && shareMonthKey && throughDate
+        ? followUpAccounts(monthScoped, shareMonthKey, throughDate, filters.salesperson)
         : null,
-    [filters, monthScoped, shareMonthKey, mtdThrough],
+    [filters, monthScoped, shareMonthKey, showMonth, throughDate],
   )
   const modelStacks = useMemo(
     () =>
-      shareMonthKey && mtdThrough
-        ? modelRepStacks(monthScoped, shareMonthKey, mtdThrough)
+      showMonth && shareMonthKey && throughDate
+        ? modelRepStacks(monthScoped, shareMonthKey, throughDate)
         : { series: [], bars: [] },
-    [monthScoped, shareMonthKey, mtdThrough],
+    [monthScoped, shareMonthKey, showMonth, throughDate],
   )
   const weekInvoices = useMemo(
-    () => invoiceCountsBy(thisWeek, (row) => row.salesperson),
-    [thisWeek],
+    () => (showWeekDetail ? invoiceCountsBy(thisWeek, (row) => row.salesperson) : new Map<string, number>()),
+    [showWeekDetail, thisWeek],
   )
+  const teamLines = useMemo(() => {
+    if (slice) return slice.teamLines
+    if (!showYear || !payload || !filters) return []
+    return filterIgnoringWeek(canonicalLines, {
+      weekKey: filters.weekKey,
+      salesperson: 'all',
+      department: filters.department,
+      query: filters.query,
+    })
+  }, [canonicalLines, filters, payload, showYear, slice])
   const shareRows = useMemo(() => {
-    if (!payload || !filters) return []
-    const monthKey = reviewMonth
-    const base = filterIgnoringWeek(canonicalLines, {
-      weekKey: filters.weekKey,
-      salesperson: 'all',
-      department: filters.department,
-      query: filters.query,
-    })
-    if (!monthKey) return base
-    return base.filter((row) => row.date != null && monthKeyFromDate(row.date) === monthKey)
-  }, [canonicalLines, filters, payload, reviewMonth])
-  const shares = useMemo(() => sellOutShares(shareRows), [shareRows])
-  const repRows = useMemo(() => {
-    if (!payload || !filters) return []
-    const base = filterIgnoringWeek(canonicalLines, {
-      weekKey: filters.weekKey,
-      salesperson: 'all',
-      department: filters.department,
-      query: filters.query,
-    })
-    return repMonthAchievements(base)
-  }, [canonicalLines, filters, payload])
+    if (!showPeriod) return []
+    if (!shareMonthKey) return teamLines
+    return teamLines.filter((row) => row.date != null && monthKeyFromDate(row.date) === shareMonthKey)
+  }, [shareMonthKey, showPeriod, teamLines])
+  const shares = useMemo(() => (showPeriod ? sellOutShares(shareRows) : []), [shareRows, showPeriod])
+  const repRows = useMemo(
+    () => (showMonth ? repMonthAchievements(teamLines) : []),
+    [showMonth, teamLines],
+  )
+  const mtdByRep = useMemo(
+    () =>
+      showMonth
+        ? new Map(groupBy(mtd, (row) => row.salesperson || 'Unassigned').map((row) => [row.name, row.asp]))
+        : new Map<string, number | null>(),
+    [mtd, showMonth],
+  )
+
+  const throughKey = throughDate ?? ''
+  const yearSummary = useMemo(() => {
+    if (!showYear || !throughKey || !filters) return null
+    const stretch = yearStretch(throughKey)
+    const scoped =
+      filters.salesperson === 'all'
+        ? teamLines
+        : teamLines.filter((row) => sameSalesperson(row.salesperson, filters.salesperson))
+    const summary = yearSummaryFor(scoped, stretch, filters.salesperson)
+    const options = yearCustomerOptions(teamLines, stretch)
+    if (!yearCustomer) return { ...summary, options, picked: null, customerTotals: null, customerMonths: null }
+    const lines = yearCustomerLines(teamLines, yearCustomer)
+    return {
+      ...summary,
+      options,
+      picked: yearCustomer,
+      customerTotals: yearTotals(lines, stretch),
+      customerMonths: yearMonthSeries(lines, stretch),
+    }
+  }, [filters, showYear, teamLines, throughKey, yearCustomer])
+  const priorYearInFile = useMemo(
+    () => (showYear && throughKey ? yearIsInFile(canonicalLines, yearStretch(throughKey).priorYear) : false),
+    [canonicalLines, showYear, throughKey],
+  )
+  const sourceNote = useMemo(
+    () => (showYear ? coweasySourceNote(canonicalLines) : ''),
+    [canonicalLines, showYear],
+  )
 
   async function handleImport(file: File, mode: ImportMode) {
     if (!payload || importingRef.current) return
@@ -288,7 +343,11 @@ export default function App() {
     setImportError(null)
     try {
       const loaded = await readImportFile(file)
-      const integrated = mergeImportedItems(payload.lineItems, loaded.lineItems, mode)
+      const imported = alignCoweasyDepartment(
+        loaded.lineItems,
+        payload.lineItems.map((row) => row.department),
+      )
+      const integrated = mergeImportedItems(payload.lineItems, imported, mode)
       const generatedFrom =
         mode === 'replace'
           ? [`import:${loaded.label}`]
@@ -380,21 +439,25 @@ export default function App() {
   const weekAsp = asp(thisWeek)
   const mtdAsp = asp(mtd)
   const monthForecast = selectedRange
-    ? forecastForReview({
-        monthKey,
-        throughDate: review?.throughDate ?? selectedRange.end,
-        entryDates,
-        mtdRevenue,
+    ? {
         target: pacedTarget.amount,
-      })
+        mtdRevenue,
+        elapsedWorkingDays: workingDays.elapsed,
+        totalWorkingDays: workingDays.total,
+        holidaysLoaded: workingDays.holidaysLoaded,
+        elapsedThrough: workingDays.through,
+        ...workingDayForecast({
+          target: pacedTarget.amount,
+          mtdRevenue,
+          elapsedWorkingDays: workingDays.elapsed,
+          totalWorkingDays: workingDays.total,
+        }),
+      }
     : null
-  const dateExtent = canonicalLines
-    .map((r) => r.date)
-    .filter((d): d is string => Boolean(d))
-    .sort()
-  const dataFrom = dateExtent[0]
-  const dataTo = dateExtent[dateExtent.length - 1]
-  const priorLabel = priorRange ? formatRangeLabel(priorRange) : null
+  const dataFrom = dateExtent.from
+  const dataTo = dateExtent.to
+  const priorLabel = priorStart && priorEnd ? formatRangeLabel({ start: priorStart, end: priorEnd }) : null
+  const stretch = throughDate ? yearStretch(throughDate) : null
 
   return (
     <div className="shell">
@@ -412,9 +475,9 @@ export default function App() {
           <p className="hero__lede">
             Pick a review week, then compare it to the{' '}
             <strong>same calendar dates last month</strong> (MoM). Scan reps and
-            movers, then open line detail. Monthly totals and each rep’s sell-out
-            share sit under the scorecard, with target pace and a working-day
-            forecast beside it. Seeded from the Team Aaron Excel
+            movers, then open line detail. The monthly charts and lists are on
+            Month. Target pace and a working-day forecast sit beside the
+            scorecard. Seeded from the Team Aaron Excel
             examples ({dataFrom} → {dataTo}). Currency: HKD.
           </p>
         </div>
@@ -455,86 +518,134 @@ export default function App() {
         onReviewMonth={selectReviewMonth}
       />
 
-      <KpiRow
-        weekLabel={filters.weekKey}
-        priorPeriodLabel={priorLabel}
-        revenue={revenue}
-        prevRevenue={prevRevenue}
-        delta={delta}
-        customers={uniqueCustomers(thisWeek)}
-        prevCustomers={uniqueCustomers(priorPeriod)}
-        quantity={sumQty(thisWeek)}
-        invoices={uniqueInvoices(thisWeek)}
-        weekAsp={weekAsp}
-        mtdAsp={mtdAsp}
-        mtdRevenue={mtdRevenue}
-        monthTarget={monthTarget}
-        monthLabel={monthKey}
-        monthRevenue={months.find((month) => month.monthKey === monthKey)?.revenue ?? 0}
-        reviewMonthLabel={formatMonthLabel(monthKey)}
-        mtdWorkingDays={workingDays.elapsed}
-        monthWorkingDays={workingDays.total}
-        workingDaysThrough={workingDays.through ? workingDays.through.slice(5) : '—'}
-        holidaysLoaded={workingDays.holidaysLoaded}
+      <ViewSwitch
+        grain={grain}
+        disabled={importing}
+        onChange={setGrain}
+        accessory={
+          grain === 'year' && yearSummary ? (
+            <CustomerYearField
+              options={yearSummary.options}
+              value={yearCustomer}
+              disabled={importing}
+              onSelect={setYearCustomer}
+              onClear={() => setYearCustomer(null)}
+            />
+          ) : null
+        }
+        note={
+          grain === 'year'
+            ? yearCustomer
+              ? 'Showing one customer. Clear × to go back to the team Year view.'
+              : stretch
+                ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}. Pick a customer here, or click a name in Top customers, to compare that customer’s years.`
+                : 'Choose a review week to set the year-to-date cutoff.'
+            : null
+        }
       />
 
-      {selectedRange && monthForecast ? (
-        <ForecastPanel
-          monthLabel={formatMonthLabel(monthKey)}
-          targetLabel={pacedTarget.label}
-          scopeNote={forecastScopeNote(filters)}
-          result={monthForecast}
+      {grain === 'year' && stretch && yearSummary ? (
+        <YearReview
+          stretch={stretch}
+          totals={yearSummary.customerTotals ?? yearSummary.totals}
+          months={yearSummary.customerMonths ?? yearSummary.months}
+          customers={yearSummary.customers}
+          reps={yearSummary.reps}
+          followUp={yearCustomer ? null : yearSummary.followUp}
+          salesperson={filters.salesperson}
+          priorYearInFile={priorYearInFile}
+          sourceNote={sourceNote}
+          customer={yearCustomer}
+          onSelectCustomer={setYearCustomer}
         />
       ) : null}
 
-      <MonthlySales
-        months={months}
-        activeMonthKey={shareMonthKey}
-        shares={shares}
-        shareLabel={shareMonthKey ? formatMonthLabel(shareMonthKey) : 'All loaded months'}
-        scopeNote={monthlyScopeNote(filters)}
-        showTarget={filters.salesperson === 'all'}
-        repRows={repRows}
-        dayComparison={dayComparison}
-        customerMom={customerMom}
-        followUp={followUp}
-        modelStacks={modelStacks}
-        mtdThroughLabel={mtdThrough ? mtdThrough.slice(5) : null}
-        salesperson={filters.salesperson}
-        teamMtdAsp={mtdAsp}
-        mtdAspByRep={
-          new Map(
-            groupBy(mtd, (row) => row.salesperson || 'Unassigned').map((row) => [row.name, row.asp]),
-          )
-        }
-      />
+      {surface.scorecard ? (
+        <>
+          <KpiRow
+            weekLabel={filters.weekKey}
+            priorPeriodLabel={priorLabel}
+            revenue={revenue}
+            prevRevenue={prevRevenue}
+            delta={delta}
+            customers={uniqueCustomers(thisWeek)}
+            prevCustomers={uniqueCustomers(priorPeriod)}
+            quantity={sumQty(thisWeek)}
+            invoices={uniqueInvoices(thisWeek)}
+            weekAsp={weekAsp}
+            mtdAsp={mtdAsp}
+            mtdRevenue={mtdRevenue}
+            monthTarget={monthTarget}
+            monthLabel={monthKey}
+            monthRevenue={months.find((month) => month.monthKey === monthKey)?.revenue ?? 0}
+            reviewMonthLabel={formatMonthLabel(monthKey)}
+            mtdWorkingDays={workingDays.elapsed}
+            monthWorkingDays={workingDays.total}
+            workingDaysThrough={workingDays.through ? workingDays.through.slice(5) : '—'}
+            holidaysLoaded={workingDays.holidaysLoaded}
+          />
 
-      <RepBoard rows={bySp} invoiceCounts={weekInvoices} />
+          {surface.forecast && selectedRange && monthForecast ? (
+            <ForecastPanel
+              monthLabel={formatMonthLabel(monthKey)}
+              targetLabel={pacedTarget.label}
+              scopeNote={forecastScopeNote(filters)}
+              result={monthForecast}
+            />
+          ) : null}
 
-      <Charts
-        bySalesperson={bySp}
-        byCustomer={byCust}
-        bySku={bySku}
-        daily={daily}
-        customerTitle={
-          filters.salesperson === 'all'
-            ? 'Top customers this week'
-            : `${shortName(filters.salesperson)} top customers`
-        }
-        customerBarColor={customerBarColor(shares, filters.salesperson)}
-        skuTitle={
-          filters.salesperson === 'all'
-            ? 'Top product models (qty)'
-            : `${shortName(filters.salesperson)} top product models`
-        }
-        skuBarColor={customerBarColor(shares, filters.salesperson, ALL_REPS_SKU_BAR)}
-      />
+          {surface.monthly ? (
+            <MonthlySales
+              months={months}
+              activeMonthKey={shareMonthKey}
+              shares={shares}
+              shareLabel={shareMonthKey ? formatMonthLabel(shareMonthKey) : 'All loaded months'}
+              scopeNote={monthlyScopeNote(filters)}
+              showTarget={filters.salesperson === 'all'}
+              repRows={repRows}
+              dayComparison={dayComparison}
+              customerMom={customerMom}
+              followUp={followUp}
+              modelStacks={modelStacks}
+              mtdThroughLabel={throughDate ? throughDate.slice(5) : null}
+              salesperson={filters.salesperson}
+              teamMtdAsp={mtdAsp}
+              mtdAspByRep={mtdByRep}
+            />
+          ) : null}
 
-      <LineTable rows={thisWeek} />
+          {surface.weekDetail ? (
+            <>
+              <RepBoard rows={bySp} invoiceCounts={weekInvoices} />
+
+              <Charts
+                bySalesperson={bySp}
+                byCustomer={byCust}
+                bySku={bySku}
+                daily={daily}
+                customerTitle={
+                  filters.salesperson === 'all'
+                    ? 'Top customers this week'
+                    : `${shortName(filters.salesperson)} top customers`
+                }
+                customerBarColor={customerBarColor(shares, filters.salesperson)}
+                skuTitle={
+                  filters.salesperson === 'all'
+                    ? 'Top product models (qty)'
+                    : `${shortName(filters.salesperson)} top product models`
+                }
+                skuBarColor={customerBarColor(shares, filters.salesperson, ALL_REPS_SKU_BAR)}
+              />
+
+              <LineTable rows={thisWeek} />
+            </>
+          ) : null}
+        </>
+      ) : null}
 
       <footer className="footer">
         <p>
-          Phase 3 · {uniqueInvoices(canonicalLines).toLocaleString()} invoices · ISO week{' '}
+          Phase 3 · {invoiceCount.toLocaleString()} invoices · ISO week{' '}
           {filters.weekKey}
           {payload.meta.generatedFrom.some((name) => name.startsWith('import:'))
             ? ` · ${payload.meta.generatedFrom
@@ -542,9 +653,7 @@ export default function App() {
                 .map((name) => name.replace(/^import:/, ''))
                 .join(', ')}`
             : ' · bundled seed'}
-          {priorRange
-            ? ` · MoM baseline ${priorRange.start} → ${priorRange.end}`
-            : ''}
+          {priorStart && priorEnd ? ` · MoM baseline ${priorStart} → ${priorEnd}` : ''}
           {thisWeek[0]?.date
             ? ` · sample day ${isoWeekKey(thisWeek[0].date!)}`
             : ''}

@@ -495,7 +495,7 @@ describe('follow-up accounts', () => {
       kelvinTop: kelvin![0],
       aaronQuiet: aaron!.find((account) => account.priorWindow == null),
     }).toEqual({
-      aaron: 10,
+      aaron: 9,
       kelvin: 28,
       aaronNameOnly: 7,
       kelvinNameOnly: 10,
@@ -506,6 +506,7 @@ describe('follow-up accounts', () => {
     const followUpMoney = (amount: number) => `$${Math.round(amount).toLocaleString('en-HK')}`
     const pair = (windowAmount: number | null, monthAmount: number) =>
       `${followUpMoney(windowAmount ?? 0)} / ${followUpMoney(monthAmount)}`
+    expect(aaron!.some((account) => account.name === '淳泰集團')).toBe(false)
     expect(pair(aaron![0]!.priorWindow, aaron![0]!.priorMonth)).toBe('$27,590 / $44,490')
     expect(pair(null, 20680)).toBe('$0 / $20,680')
     expect(pair(kelvin![0]!.priorWindow, kelvin![0]!.priorMonth)).toBe('$53,000 / $53,000')
