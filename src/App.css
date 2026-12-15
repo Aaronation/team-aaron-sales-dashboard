@@ -80,13 +80,24 @@
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(17rem, 1.25fr) repeat(3, minmax(0, 1fr)) auto;
   gap: var(--space-3) var(--space-4);
   align-items: end;
 }
 
 .filters--with-month {
-  grid-template-columns: minmax(0, 1.25fr) auto repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(17rem, 1.35fr) auto repeat(3, minmax(0, 1fr));
+}
+
+/* Year’s count is longer than the week count. Keep it, on its own line,
+   so the Review week control stays as wide as on Week and Month. */
+.filters--year {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.filters--year .filters__meta {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 .filters--with-month .filters__meta {
@@ -964,44 +975,99 @@
   color: var(--ink-soft);
 }
 
-/* Achieve by month: twelve months fit the desktop shell, so the review month is on screen. */
-.achieve-months {
-  overflow-x: auto;
-  scrollbar-color: var(--ink-soft) var(--bg1);
-  scrollbar-width: auto;
+/* Achieve by month keeps readable type. The salesperson names sit beside the
+   scrolling months, with a gap before January. A bar shows when twelve months
+   do not fit. */
+.achieve-layout {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: start;
 }
 
-@media (min-width: 1280px) {
-  .achieve-months table {
-    table-layout: fixed;
-    width: 100%;
-  }
+.achieve-names {
+  width: 9.5rem;
+}
 
-  .achieve-months th:first-child,
-  .achieve-months td:first-child {
-    width: 4.5rem;
-    text-align: left;
-  }
+.achieve-names th,
+.achieve-names td,
+.achieve-months th,
+.achieve-months td {
+  height: 3.75rem;
+  box-sizing: border-box;
+}
 
-  .achieve-months th,
-  .achieve-months td {
-    padding: 0.4rem 0.08rem;
-  }
+.achieve-names th,
+.achieve-names td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
 
-  .achieve-months th {
-    font-size: 0.62rem;
-    letter-spacing: 0.02em;
-    line-height: 1.15;
-  }
+.achieve-months-frame {
+  position: relative;
+  min-width: 0;
+}
 
-  .achieve-months td > span:first-child {
-    font-size: 0.72rem;
-  }
+.achieve-months-frame::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.85rem;
+  background: var(--bg0);
+  pointer-events: none;
+}
 
-  .achieve-months .rep-targets__amounts {
-    font-size: 0.58rem;
-    column-gap: 0.06rem;
-    grid-template-columns: minmax(0, 1fr) min-content minmax(0, 1fr);
+.achieve-months {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.achieve-months table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.achieve-months::-webkit-scrollbar {
+  height: 0;
+  display: none;
+}
+
+.achieve-months__cell {
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.achieve-months__bar {
+  height: 14px;
+  margin-top: 0.4rem;
+  background: var(--bg1);
+  border-radius: 7px;
+}
+
+.achieve-months__bar > div {
+  height: 100%;
+  background: var(--ink-soft);
+  border-radius: 7px;
+}
+
+.achieve-months::-webkit-scrollbar-track {
+  background: var(--bg1);
+}
+
+.achieve-months::-webkit-scrollbar-thumb {
+  background: var(--ink-soft);
+  border: 3px solid var(--bg1);
+  border-radius: 7px;
+}
+
+@media (min-width: 1800px) {
+  .achieve-layout {
+    width: min(118rem, calc(100vw - 2rem));
+    margin-left: calc((100% - min(118rem, 100vw - 2rem)) / 2);
   }
 }
 
@@ -1216,12 +1282,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
-}
-
-@media (min-width: 1280px) {
-  .table-scroll.achieve-months {
-    overflow-x: hidden;
-  }
 }
 
 /* Month list under Top product models: every loaded month, twelve rows in view. */

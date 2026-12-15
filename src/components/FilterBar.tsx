@@ -32,7 +32,15 @@ export function FilterBar({
 }: Props) {
   const labels = reviewMonths ? monthSwitchLabels(filters.weekKey) : null
   return (
-    <div className={reviewMonths ? 'filters filters--with-month' : 'filters'}>
+    <div
+      className={[
+        'filters',
+        reviewMonths ? 'filters--with-month' : '',
+        countLabel === 'invoices this week' ? '' : 'filters--year',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <label>
         <span>Review week</span>
         <select
