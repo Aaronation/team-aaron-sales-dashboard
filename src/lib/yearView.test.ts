@@ -34,6 +34,7 @@ import {
   yearMonthSeries,
   yearSalespersonRows,
   yearStretch,
+  yearToDateInvoiceCount,
   yearTopCustomers,
   yearTotals,
   type ReviewGrain,
@@ -63,6 +64,21 @@ function line(date: string, totalAmount: number, extra: Partial<LineItem> = {}):
     ...extra,
   }
 }
+
+describe('year to date invoice count', () => {
+  it('counts this year’s invoices through the cutoff and skips last year', () => {
+    const stretch = yearStretch('2026-10-18')
+    const items = [
+      line('2026-02-02', 10, { invoice: 'A' }),
+      line('2026-02-03', 10, { invoice: 'A' }),
+      line('2026-10-18', 10, { invoice: 'B' }),
+      line('2026-10-19', 10, { invoice: 'C' }),
+      line('2025-04-04', 10, { invoice: 'D' }),
+      line('2026-03-03', 10, { invoice: '' }),
+    ]
+    expect(yearToDateInvoiceCount(items, stretch)).toBe(2)
+  })
+})
 
 describe('year cutoff and same stretch', () => {
   it('follows the month switch on a week that spans November and December', () => {

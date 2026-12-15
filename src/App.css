@@ -964,6 +964,47 @@
   color: var(--ink-soft);
 }
 
+/* Achieve by month: twelve months fit the desktop shell, so the review month is on screen. */
+.achieve-months {
+  overflow-x: auto;
+  scrollbar-color: var(--ink-soft) var(--bg1);
+  scrollbar-width: auto;
+}
+
+@media (min-width: 1280px) {
+  .achieve-months table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .achieve-months th:first-child,
+  .achieve-months td:first-child {
+    width: 4.5rem;
+    text-align: left;
+  }
+
+  .achieve-months th,
+  .achieve-months td {
+    padding: 0.4rem 0.08rem;
+  }
+
+  .achieve-months th {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+  }
+
+  .achieve-months td > span:first-child {
+    font-size: 0.72rem;
+  }
+
+  .achieve-months .rep-targets__amounts {
+    font-size: 0.58rem;
+    column-gap: 0.06rem;
+    grid-template-columns: minmax(0, 1fr) min-content minmax(0, 1fr);
+  }
+}
+
 .monthly-table tfoot th,
 .monthly-table tfoot td {
   font-weight: 600;
@@ -1175,6 +1216,12 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
+}
+
+@media (min-width: 1280px) {
+  .table-scroll.achieve-months {
+    overflow-x: hidden;
+  }
 }
 
 /* Month list under Top product models: every loaded month, twelve rows in view. */

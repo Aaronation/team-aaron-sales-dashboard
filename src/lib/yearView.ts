@@ -102,6 +102,17 @@ export type YearFollowUpAccount = {
 
 export const YEAR_FOLLOW_UP_LIMIT = 10
 
+/** Distinct invoices in this year’s year-to-date window. Last year’s stretch is not included. */
+export function yearToDateInvoiceCount(items: LineItem[], stretch: YearStretch): number {
+  const invoices = new Set<string>()
+  for (const row of items) {
+    if (!row.invoice || !row.date) continue
+    if (row.date < stretch.thisStart || row.date > stretch.thisEnd) continue
+    invoices.add(row.invoice)
+  }
+  return invoices.size
+}
+
 function inRange(date: string, start: string, end: string): boolean {
   return date >= start && date <= end
 }

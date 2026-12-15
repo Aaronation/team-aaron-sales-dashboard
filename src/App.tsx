@@ -56,6 +56,7 @@ import {
   yearCustomerOptions,
   yearMonthSeries,
   yearSummaryFor,
+  yearToDateInvoiceCount,
   yearTotals,
   type ReviewGrain,
 } from './lib/yearView'
@@ -327,6 +328,16 @@ export default function App() {
       customerMonths: yearMonthSeries(lines, stretch),
     }
   }, [filters, showYear, teamLines, throughKey, yearCustomer])
+  const yearInvoiceCount = useMemo(() => {
+    if (!showYear || !throughDate || !filters) return null
+    const yearWindow = yearStretch(throughDate)
+    const base = yearCustomer
+      ? yearCustomerLines(teamLines, yearCustomer)
+      : filters.salesperson === 'all'
+        ? teamLines
+        : teamLines.filter((row) => sameSalesperson(row.salesperson, filters.salesperson))
+    return yearToDateInvoiceCount(base, yearWindow)
+  }, [filters, showYear, teamLines, throughDate, yearCustomer])
   const priorYearInFile = useMemo(
     () => (showYear && throughKey ? yearIsInFile(canonicalLines, yearStretch(throughKey).priorYear) : false),
     [canonicalLines, showYear, throughKey],
@@ -511,7 +522,8 @@ export default function App() {
         salespeople={salespeople}
         departments={departments}
         onChange={handleFilters}
-        rowCount={uniqueInvoices(thisWeek)}
+        rowCount={yearInvoiceCount ?? uniqueInvoices(thisWeek)}
+        countLabel={showYear ? 'invoices year to date' : 'invoices this week'}
         disabled={importing}
         reviewMonths={reviewMonths}
         reviewMonth={review?.monthKey ?? null}

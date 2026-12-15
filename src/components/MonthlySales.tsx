@@ -143,7 +143,7 @@ function CustomerTick({
   payload?: { value?: string }
 }) {
   return (
-    <text x={x} y={y} dy={4} textAnchor="end" fill={INK} fontSize={12}>
+    <text x={x} y={y} dy={4} textAnchor="end" fill={TAUPE} fontSize={12}>
       {payload?.value}
     </text>
   )
@@ -236,7 +236,7 @@ function CustomerChart({
           <ResponsiveContainer width="100%" height={520}>
             <BarChart data={topCustomers} layout="vertical" margin={{ left: 8, right: 16 }} barGap={2}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} horizontal={false} />
-              <XAxis type="number" tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
+              <XAxis type="number" tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
               <YAxis type="category" dataKey="name" width={196} tick={CustomerTick} />
               <Tooltip content={<MomTooltip />} />
               {(customerMom?.weeks ?? []).map((week, index) => (
@@ -397,8 +397,8 @@ export function MonthlySales({
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chartRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
+                <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 12 }} />
+                <YAxis tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
                 <Tooltip formatter={(value) => formatMoney(Number(value))} />
                 <Bar dataKey="revenue" name="Sales" radius={[6, 6, 0, 0]}>
                   {chartRows.map((month) => (
@@ -534,8 +534,8 @@ export function MonthlySales({
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={dayRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
+                <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 11 }} />
+                <YAxis tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
                 <Tooltip content={<DayTooltip />} />
                 <Line
                   type="monotone"
@@ -606,13 +606,13 @@ export function MonthlySales({
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fill: TAUPE, fontSize: 11 }}
                   interval={0}
                   angle={-30}
                   textAnchor="end"
                   height={64}
                 />
-                <YAxis />
+                <YAxis tick={{ fill: TAUPE }} />
                 <Tooltip content={<StackTooltip format={(value) => `${value.toLocaleString()} units`} />} />
                 {modelSeries.map((series, index) => (
                   <Bar
@@ -776,7 +776,7 @@ function RepTargets({
       {achieveKeys.length > 0 ? (
         <div className="rep-targets__block">
           <h4>Achieve by month</h4>
-          <div className="table-scroll">
+          <div className="table-scroll achieve-months">
             <table className="monthly-table">
               <thead>
                 <tr>
