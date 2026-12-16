@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Bar,
   BarChart,
@@ -14,11 +15,15 @@ import {
 } from 'recharts'
 import {
   averageSellingPrice,
+  calendarYearKeys,
+  calendarYearMonthSlots,
+  repMonthTarget,
   formatAsp,
   displayCustomer,
   formatCompactMoney,
   formatMoney,
   formatMonthLabel,
+  formatMonthShort,
   MONTHLY_TEAM_TARGETS,
   shortName,
   tickLabel,
@@ -139,9 +144,70 @@ function CustomerTick({
   payload?: { value?: string }
 }) {
   return (
-    <text x={x} y={y} dy={4} textAnchor="end" fill={INK} fontSize={12}>
+    <text x={x} y={y} dy={4} textAnchor="end" fill={TAUPE} fontSize={12}>
       {payload?.value}
     </text>
+  )
+}
+
+function AchieveScroll({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [thumb, setThumb] = useState({ left: 0, width: 100 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const width = el.scrollWidth === 0 ? 100 : Math.min(100, (el.clientWidth / el.scrollWidth) * 100)
+      const left = el.scrollWidth === 0 ? 0 : (el.scrollLeft / el.scrollWidth) * 100
+      setThumb({ left, width })
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    el.addEventListener('scroll', update)
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('scroll', update)
+    }
+  }, [])
+  return (
+    <>
+      <div className="achieve-months-frame">
+        <div className="table-scroll achieve-months" ref={ref}>
+          {children}
+        </div>
+      </div>
+      {thumb.width < 99.5 ? (
+        <div className="achieve-months__bar" aria-hidden="true">
+          <div style={{ width: `${thumb.width}%`, marginLeft: `${thumb.left}%` }} />
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function ReviewMonthHeading({ active, children }: { active: boolean; children: string }) {
+  const ref = useRef<HTMLTableCellElement>(null)
+  useEffect(() => {
+    const cell = ref.current
+    if (!active || !cell) return
+    const scroller = cell.closest('.achieve-months')
+    if (!(scroller instanceof HTMLElement)) return
+    const scrollerBox = scroller.getBoundingClientRect()
+    const cellBox = cell.getBoundingClientRect()
+    const name = scroller.querySelector('thead th')
+    const nameWidth = name instanceof HTMLElement ? name.getBoundingClientRect().width : 0
+    const visibleLeft = scrollerBox.left + nameWidth
+    const visibleRight = scrollerBox.right
+    if (cellBox.left >= visibleLeft - 1 && cellBox.right <= visibleRight - 1) return
+    const room = visibleRight - visibleLeft - cellBox.width
+    scroller.scrollLeft += cellBox.left - visibleLeft - Math.max(0, room / 2)
+    if (scroller.scrollLeft > 0) scroller.scrollLeft += 28
+  }, [active, children])
+  return (
+    <th ref={ref} className={active ? 'is-active' : undefined}>
+      {children}
+    </th>
   )
 }
 
@@ -232,7 +298,7 @@ function CustomerChart({
           <ResponsiveContainer width="100%" height={520}>
             <BarChart data={topCustomers} layout="vertical" margin={{ left: 8, right: 16 }} barGap={2}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} horizontal={false} />
-              <XAxis type="number" tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
+              <XAxis type="number" tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
               <YAxis type="category" dataKey="name" width={196} tick={CustomerTick} />
               <Tooltip content={<MomTooltip />} />
               {(customerMom?.weeks ?? []).map((week, index) => (
@@ -287,6 +353,19 @@ function formatAchieve(achieve: number | null): string {
   return `${(achieve * 100).toFixed(1)}%`
 }
 
+function achieveFigure(row: RepAchievement, monthKey: string): RepAchievement['months'][number] {
+  const found = row.months.find((month) => month.monthKey === monthKey)
+  if (found) return found
+  const target = repMonthTarget(row.name, monthKey)
+  return {
+    monthKey,
+    label: formatMonthLabel(monthKey),
+    revenue: 0,
+    target,
+    achieve: target != null && target > 0 ? 0 : null,
+  }
+}
+
 export function MonthlySales({
   months,
   activeMonthKey,
@@ -304,8 +383,9 @@ export function MonthlySales({
   teamMtdAsp,
   mtdAspByRep,
 }: Props) {
-  const chartRows = months.map((month) => ({
+  const chartRows = calendarYearMonthSlots(months, activeMonthKey).map((month) => ({
     ...month,
+    label: formatMonthShort(month.monthKey),
     revenue: Math.round(month.revenue),
   }))
   const grand = months.reduce(
@@ -379,8 +459,8 @@ export function MonthlySales({
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chartRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
+                <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 12 }} />
+                <YAxis tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
                 <Tooltip formatter={(value) => formatMoney(Number(value))} />
                 <Bar dataKey="revenue" name="Sales" radius={[6, 6, 0, 0]}>
                   {chartRows.map((month) => (
@@ -516,8 +596,8 @@ export function MonthlySales({
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={dayRows}>
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
+                <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 11 }} />
+                <YAxis tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} width={48} />
                 <Tooltip content={<DayTooltip />} />
                 <Line
                   type="monotone"
@@ -588,13 +668,13 @@ export function MonthlySales({
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fill: TAUPE, fontSize: 11 }}
                   interval={0}
                   angle={-30}
                   textAnchor="end"
                   height={64}
                 />
-                <YAxis />
+                <YAxis tick={{ fill: TAUPE }} />
                 <Tooltip content={<StackTooltip format={(value) => `${value.toLocaleString()} units`} />} />
                 {modelSeries.map((series, index) => (
                   <Bar
@@ -691,7 +771,10 @@ function RepTargets({
   mtdAspByRep: ReadonlyMap<string, number | null>
 }) {
   if (rows.length === 0 || rows.every((row) => row.months.length === 0)) return null
-  const monthColumns = rows[0]?.months ?? []
+  const achieveKeys = calendarYearKeys(
+    activeMonthKey,
+    rows.flatMap((row) => row.months.map((month) => month.monthKey)),
+  )
   const reviewLabel = activeMonthKey ? formatMonthLabel(activeMonthKey) : null
   const reviewRows = activeMonthKey
     ? rows.flatMap((row) => {
@@ -705,11 +788,10 @@ function RepTargets({
       <h3>Monthly target by salesperson</h3>
       <p className="monthly__caption">
         Targets are the team month target × split: Aaron 49%, Kelvin 31%, Kenny 20%.
-        Achieve rate is that rep’s month sell-out divided by their target. Reps without a split,
-        including Unassigned, show sell-out against —. The salesperson filter does not hide other
-        reps. Targets are team-level and are not resized by the department filter. MTD ASP uses the
-        review filters and the same MTD cutoff as the scorecard. A selected salesperson leaves the
-        other reps’ ASP as —.
+        Achieve rate is that rep’s month sell-out divided by their target. These two lists are
+        those three reps. The salesperson filter does not hide the others. Targets are team-level
+        and are not resized by the department filter. MTD ASP uses the review filters and the same
+        MTD cutoff as the scorecard. A selected salesperson leaves the other reps’ ASP as —.
       </p>
 
       {reviewRows.length > 0 ? (
@@ -753,47 +835,63 @@ function RepTargets({
         </div>
       ) : null}
 
-      {monthColumns.length >= 2 ? (
+      {achieveKeys.length > 0 ? (
         <div className="rep-targets__block">
           <h4>Achieve by month</h4>
-          <div className="table-scroll">
-            <table className="monthly-table">
+          <div className="achieve-layout">
+            <table className="monthly-table achieve-names">
               <thead>
                 <tr>
                   <th>Salesperson</th>
-                  {monthColumns.map((month) => (
-                    <th
-                      key={month.monthKey}
-                      className={month.monthKey === activeMonthKey ? 'is-active' : undefined}
-                    >
-                      {month.label}
-                    </th>
-                  ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.name}>
                     <td>{shortName(row.name)}</td>
-                    {row.months.map((month) => (
-                      <td
-                        key={month.monthKey}
-                        className={month.monthKey === activeMonthKey ? 'is-active' : undefined}
-                      >
-                        <span>{formatAchieve(month.achieve)}</span>
-                        <span className="rep-targets__amounts">
-                          <span className="rep-targets__actual">{formatCompactMoney(month.revenue)}</span>
-                          <span className="rep-targets__slash">/</span>
-                          <span className="rep-targets__target">
-                            {month.target == null ? 'no target' : formatCompactMoney(month.target)}
-                          </span>
-                        </span>
-                      </td>
-                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
+            <AchieveScroll>
+            <table className="monthly-table">
+              <thead>
+                <tr>
+                  {achieveKeys.map((monthKey) => (
+                    <ReviewMonthHeading key={monthKey} active={monthKey === activeMonthKey}>
+                      {formatMonthLabel(monthKey)}
+                    </ReviewMonthHeading>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.name}>
+                    {achieveKeys.map((monthKey) => {
+                      const month = achieveFigure(row, monthKey)
+                      return (
+                        <td
+                          key={monthKey}
+                          className={monthKey === activeMonthKey ? 'is-active' : undefined}
+                        >
+                          <div className="achieve-months__cell">
+                            <span>{formatAchieve(month.achieve)}</span>
+                            <span className="rep-targets__amounts">
+                              <span className="rep-targets__actual">{formatCompactMoney(month.revenue)}</span>
+                              <span className="rep-targets__slash">/</span>
+                              <span className="rep-targets__target">
+                                {month.target == null ? 'no target' : formatCompactMoney(month.target)}
+                              </span>
+                            </span>
+                          </div>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </AchieveScroll>
           </div>
         </div>
       ) : null}

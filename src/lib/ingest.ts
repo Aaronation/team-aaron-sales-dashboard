@@ -1,5 +1,6 @@
 import type { LineItem } from './types'
-import { WGAL_PARTNER_ALIASES, excludeCustomers } from './partnerAliases'
+import { applyCoweasyProductModels, correctProductModel } from './productModel'
+import { WGAL_PARTNER_ALIASES, excludeCustomers, preferredCustomerName } from './partnerAliases'
 
 /**
  * Turn tabular records into dashboard line items.
@@ -92,13 +93,13 @@ const FIELD_ALIAS_GROUPS: Record<Field, readonly (readonly string[])[]> = {
       '业务人员',
     ],
   ],
-  sku: [['sku', 'itemcode', 'materialcode', 'productcode', '物料编码', '商品编码', '货品编码', '产品编码']],
+  sku: [['sku', 'itemcode', 'materialcode', 'productcode', 'code', '物料编码', '商品编码', '货品编码', '产品编码']],
   productModel: [
     ['productmodel', '产品型号'],
     ['model', '型号', '规格型号'],
     ['spec', 'specification'],
   ],
-  category: [['category', 'name', '类别', '分类', '产品类别']],
+  category: [['category', '类别', '分类', '产品类别']],
   quantity: [['quantity', 'qty', '数量', '实发数量', '销售数量']],
   unitPrice: [['unitprice', '单价', '含税单价', '销售单价']],
   totalAmount: [
@@ -106,7 +107,7 @@ const FIELD_ALIAS_GROUPS: Record<Field, readonly (readonly string[])[]> = {
     ['totalamount', 'linetotal', 'salesamount', 'totalsales', 'revenue', '销售金额', '总金额', '合计金额'],
     ['amount', '金额'],
   ],
-  productName: [['productname', 'itemname', 'materialname', '物料名称', '商品名称', '产品名称', '货品名称']],
+  productName: [['productname', 'itemname', 'materialname', 'name', '物料名称', '商品名称', '产品名称', '货品名称']],
   customerCode: [['customercode', '客户编码', '客户代码']],
   source: [['source']],
 }
@@ -124,7 +125,7 @@ for (const [field, groups] of Object.entries(FIELD_ALIAS_GROUPS) as [Field, read
 }
 
 export const IMPORT_COLUMN_HINT =
-  'Expected columns: Date (Business Date / 日期 / 单据日期 / 业务日期) and Tax-Inclusive Amount (价税合计) or Total Amount (金额 / 销售金额), or Quantity × Unit Price. When Amount and Tax-Inclusive Amount are both present, the tax-inclusive figure is the line sell-out. Salesperson (销售员 / 业务员) drives the sell-out pie. Optional: Invoice (Document Number / 单据编号), Customer (客户 / 客户名称; 往来单位 is used when that is empty), Department (销售部门), SKU (物料编码), product model (产品型号 / 规格型号; Specification is used only when no model column is present). Ambiguous numeric dates are read as day/month/year.'
+  'Expected columns: Date (Business Date / 日期 / 单据日期 / 业务日期) and Tax-Inclusive Amount (价税合计) or Total Amount (金额 / 销售金额), or Quantity × Unit Price. When Amount and Tax-Inclusive Amount are both present, the tax-inclusive figure is the line sell-out. Salesperson (销售员 / 业务员) drives the sell-out pie. Optional: Invoice (Document Number / 单据编号), Customer (客户 / 客户名称; 往来单位 is used when that is empty), Department (销售部门), SKU (物料编码 / Code), product model (产品型号 / 规格型号; Specification is the product description when a model column is present, and the model only when it is the only model column). Ambiguous numeric dates are read as day/month/year. A Coweasy Sales by Customers report is recognized from its headers; every row is department Galaxy and Total(HKD) is the sell-out. Stock Description is the product name.'
 
 export function normHeader(value: string): string {
   return value
@@ -167,6 +168,11 @@ function columnsFromHeader(headers: unknown[]): Column[] {
     if (betterRank(next, prev)) chosen.set(match.field, next)
   })
   return [...chosen.values()].sort((a, b) => a.index - b.index)
+}
+
+function isSpecificationHeader(header: unknown): boolean {
+  const key = normHeader(header == null ? '' : String(header))
+  return key === 'specification' || key === 'spec'
 }
 
 function headerScore(cols: Column[]): number {
@@ -222,12 +228,21 @@ export function recordsFromMatrix(rows: unknown[][]): {
     warnings.push('No salesperson column — those rows count as Unassigned on the sell-out pie.')
   }
 
+  const modelColumn = bestCols.find((col) => col.field === 'productModel')
+  const descriptionIndex = (rows[bestIndex] ?? []).findIndex(
+    (header, index) => isSpecificationHeader(header) && index !== modelColumn?.index,
+  )
+
   const records: Record<string, unknown>[] = []
   for (let r = bestIndex + 1; r < rows.length; r++) {
     const row = rows[r]
     if (!row || row.every((cell) => cell == null || String(cell).trim() === '')) continue
     const record: Record<string, unknown> = {}
     for (const col of bestCols) record[col.field] = row[col.index] ?? null
+    if (descriptionIndex >= 0 && !textValue(record.productName)) {
+      const description = textValue(row[descriptionIndex])
+      if (description) record.productName = description
+    }
     records.push(record)
   }
   return { records, warnings, fields }
@@ -236,13 +251,22 @@ export function recordsFromMatrix(rows: unknown[][]): {
 export function normalizeRecordKeys(raw: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   const spec = new Map<Field, Rank>()
+  let description: unknown = null
+  let modelIsDescription = false
   for (const [key, value] of Object.entries(raw)) {
+    const specification = isSpecificationHeader(key)
+    if (specification) description = value
     const match = HEADER_MATCH.get(normHeader(key))
     if (!match) continue
     const next: Rank = { priority: match.priority, specificity: normHeader(key).length }
     if (!betterRank(next, spec.get(match.field))) continue
     spec.set(match.field, next)
     out[match.field] = value
+    if (match.field === 'productModel') modelIsDescription = specification
+  }
+  if (!textValue(out.productName) && !modelIsDescription && out.productModel != null) {
+    const text = textValue(description)
+    if (text) out.productName = text
   }
   return out
 }
@@ -394,8 +418,13 @@ function recordToLineItem(
 
   const parts = calendarParts(date)
   const productName = textValue(record.productName)
+  const source = textValue(record.source) ?? sourceDefault
+  const sku = textValue(record.sku)
+  const rawModel = textValue(record.productModel)
+  const productModel =
+    rawModel && source !== 'coweasy' ? correctProductModel(sku ?? '', rawModel) : rawModel
   return {
-    source: textValue(record.source) ?? sourceDefault,
+    source,
     invoice,
     tradingPartner,
     customer,
@@ -406,8 +435,8 @@ function recordToLineItem(
     day: parts.day,
     department: textValue(record.department),
     salesperson: textValue(record.salesperson),
-    sku: textValue(record.sku),
-    productModel: textValue(record.productModel),
+    sku,
+    productModel,
     category: textValue(record.category),
     quantity,
     unitPrice,
@@ -518,15 +547,20 @@ export function buildPartnerAliases(items: LineItem[]): Map<string, string> {
   return aliases
 }
 
-/** Prefer the known alias when customer is empty or still the raw 往来单位 string. */
+/**
+ * Prefer the known short label when customer is empty, still the raw 往来单位
+ * string, or (with no trading partner) is itself a wGAL long name.
+ */
 export function applyPartnerAlias(row: LineItem, aliases: Map<string, string>): LineItem {
   const partner = row.tradingPartner?.trim()
-  if (!partner) return row
-  const alias = aliases.get(partner)
-  if (!alias) return row
-  if (!row.customer || row.customer === partner) {
-    if (row.customer === alias) return row
-    return { ...row, customer: alias }
+  const partnerAlias = partner ? (aliases.get(partner) ?? preferredCustomerName(partner)) : null
+  if (partnerAlias && (!row.customer || row.customer === partner) && row.customer !== partnerAlias) {
+    return { ...row, customer: partnerAlias }
+  }
+  const customer = row.customer?.trim()
+  if (!partner && customer) {
+    const fromName = preferredCustomerName(customer)
+    if (fromName && fromName !== customer) return { ...row, customer: fromName }
   }
   return row
 }
@@ -618,9 +652,18 @@ export function mergeImportedItems(
   const keptIncoming = excludeCustomers(incoming)
   switch (mode) {
     case 'replace':
-      return { lineItems: keptIncoming, added: keptIncoming.length, replaced: 0 }
-    case 'merge':
-      return mergeInvoiceSnapshots(keptExisting, keptIncoming)
+      return {
+        lineItems: applyCoweasyProductModels(keptIncoming, keptIncoming),
+        added: keptIncoming.length,
+        replaced: 0,
+      }
+    case 'merge': {
+      const merged = mergeInvoiceSnapshots(keptExisting, keptIncoming)
+      return {
+        ...merged,
+        lineItems: applyCoweasyProductModels(merged.lineItems, [...keptExisting, ...keptIncoming]),
+      }
+    }
     default: {
       const unexpected: never = mode
       throw new Error(`Unexpected import mode: ${String(unexpected)}`)

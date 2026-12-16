@@ -9,6 +9,7 @@ cd "$ROOT"
 V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 
 "${V[@]}" open
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" sha256 --file public/data/sales-line-items.json --name seed-before
 "${V[@]}" expect-exact --scope css:.hero__week --text "2026-W42 · 10-12 → 10-18"
 "${V[@]}" expect-exact --scope css:.hero__aside-meta --text "MoM vs prior month 09-12 → 09-18"

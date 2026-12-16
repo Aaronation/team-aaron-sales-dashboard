@@ -38,6 +38,6 @@ describe('compact money for Achieve by month', () => {
     expect(line('Kenny Ma', '2026-08')).toBe('45.7% $320k / $700k')
     expect(line('Kenny Ma', '2026-09')).toBe('53.1% $350k / $660k')
     expect(line('Kenny Ma', '2026-10')).toBe('20.5% $135k / $660k')
-    expect(line('Unassigned', '2026-10')).toMatch(/\$[\d,]+k \/ no target$/)
+    expect(rows.map((row) => row.name)).toEqual(['Aaron Chang', 'Kelvin Lai', 'Kenny Ma'])
   })
 })

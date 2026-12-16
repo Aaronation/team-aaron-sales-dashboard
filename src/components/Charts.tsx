@@ -26,7 +26,7 @@ function CustomerTick({
   payload?: { value?: string }
 }) {
   return (
-    <text x={x} y={y} dy={4} textAnchor="end" fill={INK} fontSize={12}>
+    <text x={x} y={y} dy={4} textAnchor="end" fill={TAUPE} fontSize={12}>
       {payload?.value}
     </text>
   )
@@ -87,8 +87,8 @@ export function Charts({
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={repData}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-            <XAxis dataKey="name" />
-            <YAxis tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={48} />
+            <XAxis dataKey="name" tick={{ fill: TAUPE }} />
+            <YAxis tick={{ fill: TAUPE }} tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={48} />
             <Tooltip formatter={(v) => formatMoney(Number(v))} />
             <Legend formatter={(value) => <span style={{ color: INK }}>{value}</span>} />
             <Bar
@@ -107,8 +107,8 @@ export function Charts({
         <ResponsiveContainer width="100%" height={260}>
           <LineChart data={trend}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-            <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-            <YAxis tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={48} />
+            <XAxis dataKey="date" tick={{ fill: TAUPE, fontSize: 11 }} />
+            <YAxis tick={{ fill: TAUPE }} tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={48} />
             <Tooltip formatter={(v) => formatMoney(Number(v))} />
             <Line type="monotone" dataKey="revenue" stroke={TAUPE} strokeWidth={2.5} dot={{ r: 3 }} />
           </LineChart>
@@ -120,7 +120,7 @@ export function Charts({
         <ResponsiveContainer width="100%" height={360}>
           <BarChart data={topCust} layout="vertical" margin={{ left: 4, right: 12 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} horizontal={false} />
-            <XAxis type="number" tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} />
+            <XAxis type="number" tick={{ fill: TAUPE }} tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} />
             <YAxis type="category" dataKey="name" width={118} tick={CustomerTick} />
             <Tooltip
               formatter={(v, name) =>
@@ -146,13 +146,13 @@ export function Charts({
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
             <XAxis
               dataKey="name"
-              tick={{ fontSize: 10 }}
+              tick={{ fill: TAUPE, fontSize: 10 }}
               interval={0}
               angle={-30}
               textAnchor="end"
               height={64}
             />
-            <YAxis />
+            <YAxis tick={{ fill: TAUPE }} />
             <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} units`, 'Qty']} />
             <Bar dataKey="qty" name="Qty" fill={skuBarColor} radius={[6, 6, 0, 0]} />
           </BarChart>
