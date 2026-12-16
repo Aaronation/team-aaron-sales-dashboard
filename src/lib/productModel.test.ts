@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { mergeImportedItems } from './ingest'
 import { KINGDEE_MODEL_SEED } from './kingdeeModelSeed'
@@ -110,5 +111,29 @@ describe('Kingdee product model map', () => {
     const kingdee = { ...line('ZZZ9X', 'ZZZ', 'import'), invoice: 'KD-1' }
     const merged = mergeImportedItems([kingdee], [coweasy], 'merge')
     expect(merged.lineItems.find((row) => row.source === 'coweasy')?.productModel).toBe('ZZZ')
+  })
+
+  it('applies the same named correction with or without a seed row', () => {
+    expect(resolveProductModel('KH21D', new Map())).toBe(correctProductModel('KH21D', 'KH20'))
+    expect(resolveProductModel('KH20BR', new Map())).toBe(correctProductModel('KH20BR', 'KH20B'))
+    expect(resolveProductModel('MFAP26XLY', new Map())).toBe(correctProductModel('MFAP26XLY', 'MRAP26XL'))
+    expect(resolveProductModel('KH21D', new Map())).toBe('KH21')
+    expect(resolveProductModel('KH20BR', new Map())).toBe('KH20')
+    expect(resolveProductModel('MFAP26XLY', new Map())).toBe('MFAP26XL')
+    expect(resolveProductModel('US18UK', new Map())).toBe('US18UK')
+    expect(resolveProductModel('0001', new Map())).toBe('0001')
+  })
+
+  it('keeps KH21D, KH20BR, and MFAP26XLY in one correction map', () => {
+    const source = readFileSync(new URL('./productModel.ts', import.meta.url), 'utf8')
+    const correctionIfs = (code: string) => (source.match(new RegExp(`code === '${code}'`, 'g')) ?? []).length
+    const once = (entry: string) => (source.match(new RegExp(entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) ?? []).length
+    expect(
+      correctionIfs('KH21D') + correctionIfs('KH20BR') + correctionIfs('MFAP26XLY'),
+      'KH21D, KH20BR, and MFAP26XLY belong in NAMED_MODEL_CORRECTIONS. correctProductModel and resolveProductModel should read that map.',
+    ).toBe(0)
+    expect(once("KH21D: 'KH21'")).toBe(1)
+    expect(once("KH20BR: 'KH20'")).toBe(1)
+    expect(once("MFAP26XLY: 'MFAP26XL'")).toBe(1)
   })
 })
