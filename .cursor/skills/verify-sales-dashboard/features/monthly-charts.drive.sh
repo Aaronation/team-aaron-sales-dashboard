@@ -9,6 +9,7 @@ cd "$ROOT"
 V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 
 "${V[@]}" open
+"${V[@]}" click --role button --name "Month"
 "${V[@]}" expect-value --label "Review week" --value 2026-W42
 "${V[@]}" expect-value --label "Salesperson" --value all
 "${V[@]}" expect-row --scope "Monthly sales" --row "Oct 2026" --text 'HK$725,442'

@@ -8,6 +8,8 @@ type Props = {
   departments: string[]
   onChange: (next: Filters) => void
   rowCount: number
+  /** Week and Month count the review week. Year counts this year’s year-to-date. */
+  countLabel?: string
   disabled?: boolean
   /** Earlier and later months when the selected week spans two calendar months. */
   reviewMonths: readonly [string, string] | null
@@ -22,6 +24,7 @@ export function FilterBar({
   departments,
   onChange,
   rowCount,
+  countLabel = 'invoices this week',
   disabled = false,
   reviewMonths,
   reviewMonth,
@@ -29,7 +32,15 @@ export function FilterBar({
 }: Props) {
   const labels = reviewMonths ? monthSwitchLabels(filters.weekKey) : null
   return (
-    <div className={reviewMonths ? 'filters filters--with-month' : 'filters'}>
+    <div
+      className={[
+        'filters',
+        reviewMonths ? 'filters--with-month' : '',
+        countLabel === 'invoices this week' ? '' : 'filters--year',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <label>
         <span>Review week</span>
         <select
@@ -106,7 +117,9 @@ export function FilterBar({
           onChange={(e) => onChange({ ...filters, query: e.target.value })}
         />
       </label>
-      <p className="filters__meta">{rowCount.toLocaleString()} invoices this week</p>
+      <p className="filters__meta">
+        {rowCount.toLocaleString()} {countLabel}
+      </p>
     </div>
   )
 }

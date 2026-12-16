@@ -19,10 +19,10 @@ export function ImportPanel({ busy, note, error, onImportFile, onLoadSample, onR
       <header>
         <h2>Import raw data</h2>
         <p>
-          Upload a Kingdee-style CSV or Excel export to update the dashboard. Merge and Replace
-          are saved in this browser and come back after a refresh. Reset to seed clears that
-          save and reloads the bundled file. Auto-sync is not connected; this uses the same
-          ingest a future sync would call.
+          Upload a Kingdee export or a Coweasy Sales by Customers workbook (.xls or .xlsx) to
+          update the dashboard. Merge and Replace are saved in this browser and come back after
+          a refresh. Reset to seed clears that save and reloads the bundled file. Auto-sync is
+          not connected; this uses the same ingest a future sync would call.
         </p>
       </header>
       <div className="import-panel__controls">
@@ -30,7 +30,7 @@ export function ImportPanel({ busy, note, error, onImportFile, onLoadSample, onR
           <span>Upload CSV, Excel, or JSON</span>
           <input
             type="file"
-            accept=".csv,.txt,.xlsx,.xlsm,.json,text/csv,application/json"
+            accept=".csv,.txt,.xlsx,.xlsm,.xls,.json,text/csv,application/vnd.ms-excel,application/json"
             disabled={busy}
             onChange={(event) => {
               const file = event.target.files?.[0]

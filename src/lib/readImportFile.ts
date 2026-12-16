@@ -1,8 +1,10 @@
+import { coweasyRecordsFromMatrix, isCoweasyMatrix } from './coweasy'
 import {
   ingestRecords,
   recordsFromMatrix,
   type IngestResult,
 } from './ingest'
+import * as XLSX from 'xlsx'
 
 export type LoadedImport = IngestResult & { label: string }
 
@@ -147,9 +149,56 @@ function finish(
   }
 }
 
+type SheetMatrix = { sheet: string; data: unknown[][] }
+
+function tableFromSheet(data: unknown[][]): { records: Record<string, unknown>[]; warnings: string[]; rank: number } {
+  if (isCoweasyMatrix(data)) {
+    const table = coweasyRecordsFromMatrix(data)
+    return { records: table.records, warnings: table.warnings, rank: 100 }
+  }
+  const table = recordsFromMatrix(data)
+  let rank = table.fields.length
+  if (table.fields.includes('date')) rank += 5
+  if (table.fields.includes('totalAmount')) rank += 5
+  return { records: table.records, warnings: table.warnings, rank }
+}
+
+function workbookFromMatrices(sheets: SheetMatrix[], label: string): LoadedImport {
+  if (sheets.length === 0) throw new Error('The workbook has no sheets.')
+  let winner: { records: Record<string, unknown>[]; warnings: string[]; rank: number } | null = null
+  let firstError: Error | null = null
+  for (const sheet of sheets) {
+    try {
+      const table = tableFromSheet(sheet.data)
+      let rank = table.rank
+      const name = sheet.sheet.trim().toLowerCase()
+      if (name === 'data' || name === '明细' || name === '销售明细') rank += 3
+      if (!winner || rank > winner.rank) winner = { ...table, rank }
+    } catch (error) {
+      if (!firstError && error instanceof Error) firstError = error
+    }
+  }
+  if (!winner) throw firstError ?? new Error('No sheet had a date and an amount column.')
+  return finish(winner.records, winner.warnings, label)
+}
+
+/** Classic .xls (BIFF). Dates stay text; Coweasy invoice dates are DD/MM/YYYY. */
+export function matricesFromXls(bytes: ArrayBuffer | Uint8Array): SheetMatrix[] {
+  const workbook = XLSX.read(bytes, { type: 'array', cellDates: false })
+  return workbook.SheetNames.map((sheet) => ({
+    sheet,
+    data: XLSX.utils.sheet_to_json(workbook.Sheets[sheet], {
+      header: 1,
+      raw: true,
+      defval: null,
+    }) as unknown[][],
+  }))
+}
+
 async function readExcel(file: File, label: string): Promise<LoadedImport> {
-  let sheets: { sheet: string; data: unknown[][] }[]
+  let sheets: SheetMatrix[]
   try {
+    // Browser build. A top-level import pulls that entry into Node tests that never open a workbook.
     const { default: readXlsxFile } = await import('read-excel-file/browser')
     const parsed = await readXlsxFile(file)
     sheets = parsed.map((sheet) => ({
@@ -160,30 +209,25 @@ async function readExcel(file: File, label: string): Promise<LoadedImport> {
     const detail = error instanceof Error ? error.message : 'unreadable workbook'
     throw new Error(`Could not read that Excel file (${detail}). Export it as .xlsx or CSV.`)
   }
-  if (sheets.length === 0) throw new Error('The workbook has no sheets.')
+  return workbookFromMatrices(sheets, label)
+}
 
-  let winner: { table: ReturnType<typeof recordsFromMatrix>; rank: number } | null = null
-  let firstError: Error | null = null
-  for (const sheet of sheets) {
-    try {
-      const table = recordsFromMatrix(sheet.data)
-      let rank = table.fields.length
-      if (table.fields.includes('date')) rank += 5
-      if (table.fields.includes('totalAmount')) rank += 5
-      const name = sheet.sheet.trim().toLowerCase()
-      if (name === 'data' || name === '明细' || name === '销售明细') rank += 3
-      if (!winner || rank > winner.rank) winner = { table, rank }
-    } catch (error) {
-      if (!firstError && error instanceof Error) firstError = error
+async function readXls(file: File, label: string): Promise<LoadedImport> {
+  try {
+    return workbookFromMatrices(matricesFromXls(await file.arrayBuffer()), label)
+  } catch (error) {
+    if (error instanceof Error && /Coweasy|date column|amount column|no sheets/i.test(error.message)) {
+      throw error
     }
+    const detail = error instanceof Error ? error.message : 'unreadable workbook'
+    throw new Error(`Could not read that .xls file (${detail}).`)
   }
-  if (!winner) throw firstError ?? new Error('No sheet had a date and an amount column.')
-  return finish(winner.table.records, winner.table.warnings, label)
 }
 
 /**
  * Read a user-supplied export into line items.
- * CSV (UTF-8 or GB18030), Excel .xlsx, or dashboard JSON.
+ * CSV (UTF-8 or GB18030), Excel .xlsx or classic .xls, or dashboard JSON.
+ * A Coweasy Sales by Customers workbook is recognized from its headers.
  */
 export async function readImportFile(file: File): Promise<LoadedImport> {
   const label = file.name || 'import'
@@ -205,15 +249,18 @@ export async function readImportFile(file: File): Promise<LoadedImport> {
 
   if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
     const text = decodeCsvBytes(new Uint8Array(await file.arrayBuffer()))
-    const table = recordsFromMatrix(parseCsv(text))
+    const rows = parseCsv(text)
+    if (isCoweasyMatrix(rows)) {
+      const table = coweasyRecordsFromMatrix(rows)
+      return finish(table.records, table.warnings, label)
+    }
+    const table = recordsFromMatrix(rows)
     return finish(table.records, table.warnings, label)
   }
 
   if (lower.endsWith('.xlsx') || lower.endsWith('.xlsm')) return readExcel(file, label)
 
-  if (lower.endsWith('.xls')) {
-    throw new Error('Legacy .xls is not supported. In Kingdee, export as .xlsx or CSV.')
-  }
+  if (lower.endsWith('.xls')) return readXls(file, label)
 
-  throw new Error('Use a .csv, .xlsx, or .json file.')
+  throw new Error('Use a .csv, .xlsx, .xls, or .json file.')
 }

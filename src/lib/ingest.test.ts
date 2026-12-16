@@ -750,6 +750,11 @@ describe('English Kingdee List Data export', () => {
     expect(incoming.map((row) => isoWeekKey(row.date))).toEqual(['2026-W43', '2026-W43', '2026-W43'])
     expect(incoming.map((row) => row.totalAmount)).toEqual([88, 39, 50])
     expect(incoming.map((row) => row.productModel)).toEqual(['KS-726', 'LS-107', 'BR9'])
+    expect(incoming.map((row) => row.productName)).toEqual([
+      'Dretec 2KG電子料理磅(最少0.1g) 黑色',
+      'long specification that is not the model',
+      'name',
+    ])
     expect(incoming.map((row) => row.invoice)).toEqual(['GAL26-10-20-001', 'GAL26-10-20-001', 'SI26100869'])
     expect(incoming.map((row) => row.sku)).toEqual(['KS-726DG', 'LS-107OR', 'BR9-SKU'])
 
@@ -821,12 +826,25 @@ describe('English Kingdee List Data export', () => {
     expect(rows[0]?.productModel).toBe('KS-726')
   })
 
+  it('reads Code as the SKU and keeps Specification as the name when Name is empty', () => {
+    const rows = ingestSheet([
+      ['Business Date', 'Tax-Inclusive Amount', 'Code', 'Name', 'Specification', '产品型号'],
+      ['2026-11-02', 88, 'US18UKW', '', '100W GaN white', 'US18UK'],
+    ])
+    expect(rows[0]).toMatchObject({
+      sku: 'US18UKW',
+      productName: '100W GaN white',
+      productModel: 'US18',
+    })
+  })
+
   it('keeps 金额 and Specification when they are the only amount and model columns', () => {
     const rows = ingestSheet([
       ['单据日期', '金额', 'Specification'],
       ['2026-10-08', 640, 'KS-1'],
     ])
     expect(rows[0]?.totalAmount).toBe(640)
+    expect(rows[0]?.productName).toBeNull()
     expect(rows[0]?.productModel).toBe('KS-1')
   })
 })
