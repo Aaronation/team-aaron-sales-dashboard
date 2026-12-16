@@ -1,3 +1,4 @@
+import { displayCustomer } from './aggregates'
 import { parseFlexibleDate, parseNumber } from './ingest'
 import { preferredCustomerName } from './partnerAliases'
 import { productModelMap, resolveProductModel } from './productModel'
@@ -43,8 +44,29 @@ function isSampleAgent(agent: string): boolean {
   return agent.replace(/\s+/g, ' ').trim().toLowerCase() === '009 sample'
 }
 
-const LEGAL_TAIL =
-  /(?:\s*[(（][^)）]*[)）]|\s*,?\s*(?:company\s+limited|co\.?,?\s*ltd\.?|limited|ltd\.?|inc\.?|company)|有限公司|股份有限公司)\s*$/i
+/** Trailing bracket such as (HK). The label strip leaves these in place. */
+const TRAILING_BRACKET = /\s*[(（][^)）]*[)）]\s*$/u
+
+/** Momax house rows use Inc. Customer labels do not strip Inc. */
+const TRAILING_INC = /\s*,?\s*inc\.?\s*$/i
+
+/**
+ * Label strip, then a comma it leaves behind `, Ltd`.
+ * A result that is not a prefix of this name is ignored, so a legal form
+ * in the middle cannot turn another account into the Momax house name.
+ * A suffix glued on with no space (`TechnologyLtd`) stays. Labels require a
+ * separator, and the Coweasy spelling uses one.
+ */
+function stripSharedLegalForm(text: string): string {
+  const labeled = displayCustomer(text)
+  if (labeled === text) return text
+  const trimmed = labeled.replace(/,\s*$/, '').trim()
+  const compactOriginal = text.replace(/\s+/g, '')
+  const compactNext = trimmed.replace(/\s+/g, '')
+  if (!compactNext || compactNext.length >= compactOriginal.length) return text
+  if (!compactOriginal.startsWith(compactNext)) return text
+  return trimmed
+}
 
 /** Momax’s own account, including the “Technolgy” typo and a trailing (HK) Ltd. */
 export function isMomaxTechnologyCustomer(name: string): boolean {
@@ -52,7 +74,8 @@ export function isMomaxTechnologyCustomer(name: string): boolean {
   let previous = ''
   while (text && text !== previous) {
     previous = text
-    text = text.replace(LEGAL_TAIL, '').trim()
+    text = text.replace(TRAILING_BRACKET, '').replace(TRAILING_INC, '').trim()
+    text = stripSharedLegalForm(text)
   }
   const key = text.replace(/\s+/g, ' ').toLowerCase()
   return key === 'momax technology' || key === 'momax technolgy'

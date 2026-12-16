@@ -190,9 +190,14 @@ describe('Coweasy Sales by Customers', () => {
   it('drops Momax Technology, including the Technolgy typo, and keeps other Technology customers', () => {
     expect(isMomaxTechnologyCustomer('Momax Technolgy (HK) Ltd')).toBe(true)
     expect(isMomaxTechnologyCustomer('Momax Technology Limited')).toBe(true)
+    expect(isMomaxTechnologyCustomer('Momax Technology, Ltd')).toBe(true)
+    expect(isMomaxTechnologyCustomer('Momax Technology Inc')).toBe(true)
+    expect(isMomaxTechnologyCustomer('Momax Technology Ltd (HK)')).toBe(true)
     expect(isMomaxTechnologyCustomer('MOMAX TECHNOLOGY')).toBe(true)
     expect(isMomaxTechnologyCustomer('恒逸科技 Hang Yat Technology')).toBe(false)
     expect(isMomaxTechnologyCustomer('Domain Computer Technology')).toBe(false)
+    expect(isMomaxTechnologyCustomer('Momax TechnologyLtd')).toBe(false)
+    expect(isMomaxTechnologyCustomer('Momax有限公司 Technology')).toBe(false)
     const table = coweasyRecordsFromMatrix(
       report([
         line({
