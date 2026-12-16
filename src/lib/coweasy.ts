@@ -1,4 +1,4 @@
-import { displayCustomer } from './aggregates'
+import { canonicalRosterName, displayCustomer } from './aggregates'
 import { parseFlexibleDate, parseNumber } from './ingest'
 import { preferredCustomerName } from './partnerAliases'
 import { productModelMap, resolveProductModel } from './productModel'
@@ -7,8 +7,6 @@ import { productModelMap, resolveProductModel } from './productModel'
  * Coweasy “Sales by Customers (WA)” report.
  * Kingdee files do not carry this header set, so they stay on the existing mapper.
  */
-
-const AARON_ROSTER_NAME = 'Aaron Chang'
 
 export type CoweasyTable = {
   records: Record<string, unknown>[]
@@ -124,17 +122,15 @@ export function isCoweasyMatrix(rows: unknown[][]): boolean {
 }
 
 /**
- * Staff code off the front of Agent. Aaron, Kelvin, and Kenny join the current roster.
+ * Staff code off the front of Agent. Aaron, Kelvin, and Kenny use canonicalRosterName.
  * Yan, Davy, and Jovy Lam stay their own names and roll into Former salesperson.
+ * Exhibition keeps this spelling; it is not a roster name.
  */
 export function coweasySalesperson(agent: string): string | null {
   const stripped = agent.replace(/\s+/g, ' ').trim().replace(/^[A-Za-z]?\d+\s+/, '').trim()
   if (!stripped) return null
-  if (/^aaron(?:\s+chang)?$/i.test(stripped)) return AARON_ROSTER_NAME
-  if (/^kelvin(?:\s+lai)?$/i.test(stripped)) return 'Kelvin Lai'
-  if (/^kenny(?:\s+ma)?$/i.test(stripped)) return 'Kenny Ma'
   if (/^exhibition$/i.test(stripped)) return 'Exhibition'
-  return stripped
+  return canonicalRosterName(stripped)
 }
 
 /**
