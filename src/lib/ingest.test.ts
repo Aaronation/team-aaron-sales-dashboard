@@ -747,7 +747,12 @@ describe('English Kingdee List Data export', () => {
     ])
 
     expect(incoming.map((row) => row.date)).toEqual(['2026-10-20', '2026-10-20', '2026-10-20'])
-    expect(incoming.map((row) => isoWeekKey(row.date))).toEqual(['2026-W43', '2026-W43', '2026-W43'])
+    expect(
+      incoming.map((row) => {
+        if (!row.date) throw new Error('expected a date')
+        return isoWeekKey(row.date)
+      }),
+    ).toEqual(['2026-W43', '2026-W43', '2026-W43'])
     expect(incoming.map((row) => row.totalAmount)).toEqual([88, 39, 50])
     expect(incoming.map((row) => row.productModel)).toEqual(['KS-726', 'LS-107', 'BR9'])
     expect(incoming.map((row) => row.productName)).toEqual([

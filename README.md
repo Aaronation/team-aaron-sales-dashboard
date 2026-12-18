@@ -28,6 +28,26 @@ npm run build    # production build
 npm run preview  # serve dist/
 ```
 
+## Mac app
+
+The production build can also be packaged as a Mac app. The dashboard itself is the same site: Week, Month, and Year, hand import, and the saved working set. Nothing is synced from Kingdee.
+
+```bash
+npm install
+npm run desktop:build
+```
+
+On Apple silicon that writes:
+
+- `release/mac-arm64/Team Aaron Sales Dashboard.app`
+- `release/Team Aaron Sales Dashboard-0.0.0-arm64.dmg`
+
+The build matches the Mac that ran it. An Intel Mac writes its app under `release/mac/`. The app is not signed or notarized. If macOS blocks the first open, right-click the app, choose Open, then Open again.
+
+Imported lines stay in this app across Quit and a later launch. They are stored in the app’s own IndexedDB, and the review filters in its localStorage, under `~/Library/Application Support/Team Aaron Sales Dashboard`. A working set already saved in Chrome or Safari is not copied in. **Reset to seed** still clears the app’s save and loads the bundled file. Closing the window leaves the app running; quit from the app menu.
+
+`npm run dev` is unchanged (Vite on port 5173). After `npm run build`, `npm run desktop:start` opens that build in Electron without making a `.app`.
+
 ## Data
 
 - Runtime file: `public/data/sales-line-items.json` (~10k line items, Aug–Oct 2026).

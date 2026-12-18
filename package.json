@@ -1,14 +1,18 @@
 {
   "name": "sales-dashboard",
+  "productName": "Team Aaron Sales Dashboard",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop:start": "electron .",
+    "desktop:build": "npm run build && bash desktop/make-icon.sh && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never -c electron-builder.config.cjs"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -22,6 +26,8 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
