@@ -482,7 +482,7 @@ export default function App() {
             height={32}
           />
           <p className="hero__eyebrow">Team Aaron · Galaxy / KA</p>
-          <h1>Weekly manager review</h1>
+          <h1>Sales Dashboard</h1>
           <p className="hero__lede">
             Pick a review week, then compare it to the{' '}
             <strong>same calendar dates last month</strong> (MoM). Scan reps and

@@ -94,7 +94,7 @@ function createWindow() {
     minHeight: 700,
     show: false,
     backgroundColor: '#f3ead8',
-    title: 'Team Aaron · Weekly manager review',
+    title: 'Team Aaron · Sales Dashboard',
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

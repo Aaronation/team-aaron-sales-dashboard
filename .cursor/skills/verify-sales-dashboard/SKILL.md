@@ -34,7 +34,7 @@ Start the app for verification (not `npm run dev`, which takes port 5173, and no
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs launch
 ```
 
-That runs `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4174 --strictPort` in the repo root, then runs doctor. Ready means the process is alive, `GET /` contains `<title>Team Aaron · Weekly manager review</title>`, the served seed bytes match `public/data/sales-line-items.json`, and a throwaway browser shows the heading `Weekly manager review` plus the regions `Import raw data`, `Weekly scorecard`, `Targets and forecast`, and `Rep month-over-month`. Monthly sales is on the Month view, not the default Week view. `Loading weekly review…` is not ready. Launch exits non-zero and stops its own pid if that bar is not met.
+That runs `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4174 --strictPort` in the repo root, then runs doctor. Ready means the process is alive, `GET /` contains `<title>Team Aaron · Sales Dashboard</title>`, the served seed bytes match `public/data/sales-line-items.json`, and a throwaway browser shows the heading `Sales Dashboard` plus the regions `Import raw data`, `Weekly scorecard`, `Targets and forecast`, and `Rep month-over-month`. Monthly sales is on the Month view, not the default Week view. `Loading weekly review…` is not ready. Launch exits non-zero and stops its own pid if that bar is not met.
 
 Stdout includes `ready=yes`, `run_id=`, `base_url=` (`http://127.0.0.1:4174` unless `VERIFY_PORT` is set), and `evidence_dir=`.
 
@@ -58,7 +58,7 @@ Run this before driving, and again whenever the page looks stale:
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs doctor
 ```
 
-It is read-only. It checks the recorded server pid is alive, `lsof` shows that pid (or a descendant) listening on the launched port, the HTML title is `Team Aaron · Weekly manager review`, the seed response hashes equal to the checkout file, the heading is `Weekly manager review`, `navigator.language` is `en-HK`, and the viewport is `1440x900`. It writes `doctor.txt` under the run's evidence dir. It does not click, import, or reuse the drive browser.
+It is read-only. It checks the recorded server pid is alive, `lsof` shows that pid (or a descendant) listening on the launched port, the HTML title is `Team Aaron · Sales Dashboard`, the seed response hashes equal to the checkout file, the heading is `Sales Dashboard`, `navigator.language` is `en-HK`, and the viewport is `1440x900`. It writes `doctor.txt` under the run's evidence dir. It does not click, import, or reuse the drive browser.
 
 Do not drive a base URL that doctor did not just accept. A `VERIFY_BASE_URL` that differs from the launched `base_url` is refused.
 
@@ -81,7 +81,7 @@ Stable handles:
 
 | User control | Command |
 | --- | --- |
-| Heading | role `heading`, name `Weekly manager review` |
+| Heading | role `heading`, name `Sales Dashboard` |
 | Import | region `Import raw data` |
 | Upload | label `Upload CSV, Excel, or JSON` (file input; do not click it) |
 | Apply as | radio `Merge into current` (default) or `Replace all` |
@@ -151,7 +151,7 @@ Proof standard:
 - There is no dry-run switch. `Load sample export` updates the open browser and saves that working set locally. It does not write the repo.
 - Do not invent a Kingdee sync client. There is no sync control to drive.
 
-Capture UI proof as an ARIA snapshot plus a screenshot that shows `Weekly manager review` or the region just changed. Assert HKD text (`HK$30,000`), not chart pixel colors.
+Capture UI proof as an ARIA snapshot plus a screenshot that shows `Sales Dashboard` or the region just changed. Assert HKD text (`HK$30,000`), not chart pixel colors.
 
 ## Cleanup
 
