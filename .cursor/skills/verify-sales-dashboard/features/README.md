@@ -9,7 +9,7 @@ The page is one URL. There is no login and no Kingdee sync control.
 - Repo root dependencies are installed with `npm ci`.
 - Helper dependencies are installed with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --prefix .cursor/skills/verify-sales-dashboard/helpers`.
 - `node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs launch` has exited 0. Default base URL is `http://127.0.0.1:4174`.
-- `node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs doctor` reports `seed_matches_checkout=yes`, `heading=Weekly manager review`, `locale=en-HK`, and `viewport=1440x900`.
+- `node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs doctor` reports `seed_matches_checkout=yes`, `heading=Sales Dashboard`, `locale=en-HK`, and `viewport=1440x900`.
 - Drive commands use that same run. Set `VERIFY_RUN_ID` when it is not the latest launch.
 - Start each feature from `open`. On a fresh drive that loads the bundled seed. A saved Merge or Replace comes back on the next `open` in the same browser. **Reset to seed** clears it.
 - Never drive a Vite process this run did not start. Never `pkill` by process name.

@@ -468,7 +468,7 @@ export function yearSummaryFor(items: LineItem[], stretch: YearStretch, salesper
 
 /**
  * Even ticks for the year chart, from zero through a little above `max`.
- * The labels still go through `formatCompactMoney`, so the million break stays put.
+ * The labels still go through `formatCompactMoney`, so they stay in thousands.
  */
 export function yearAxisTicks(max: number): number[] {
   if (!Number.isFinite(max) || max <= 0) return [0]
@@ -539,7 +539,7 @@ export function formatPriorYearMoney(amount: number, priorYearInFile: boolean): 
   return formatCompactMoney(amount)
 }
 
-/** Signed compact delta for the year-on-year hint. The m-break matches Achieve by month. */
+/** Signed compact delta for the year-on-year hint. The thousands match Achieve by month. */
 export function formatYearDelta(amount: number): string {
   if (!Number.isFinite(amount)) return '—'
   if (amount > 0) return `+${formatCompactMoney(amount)}`

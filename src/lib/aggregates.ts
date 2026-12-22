@@ -852,18 +852,13 @@ export function formatMoney(n: number): string {
 }
 
 /**
- * Compact dollars for the Achieve-by-month sub-line only.
- * Below $1,500,000: nearest thousand with k. At or above: one decimal million.
+ * Compact dollars for Achieve by month, the year chart, and the year columns.
+ * Always the nearest thousand with k, including amounts of $1,500,000 and above.
  */
 export function formatCompactMoney(amount: number): string {
   if (!Number.isFinite(amount)) return '—'
   const sign = amount < 0 ? '-' : ''
-  const value = Math.abs(amount)
-  if (value >= 1_500_000) {
-    const millions = Math.round(value / 100_000) / 10
-    return `${sign}$${millions.toFixed(1)}m`
-  }
-  const thousands = Math.round(value / 1_000)
+  const thousands = Math.round(Math.abs(amount) / 1_000)
   return `${sign}$${thousands.toLocaleString('en-HK')}k`
 }
 

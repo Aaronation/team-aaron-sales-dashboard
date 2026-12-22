@@ -410,6 +410,17 @@
   min-width: 0;
 }
 
+.year-panel--months {
+  display: flex;
+  flex-direction: column;
+}
+
+.year-chart {
+  flex: 1 1 auto;
+  min-height: 220px;
+  width: 100%;
+}
+
 .year-panel h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -975,100 +986,103 @@
   color: var(--ink-soft);
 }
 
-/* Achieve by month keeps readable type. The salesperson names sit beside the
-   scrolling months, with a gap before January. A bar shows when twelve months
-   do not fit. */
-.achieve-layout {
-  display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  column-gap: 1rem;
-  align-items: start;
+/* Achieve by month: months are rows. The table stays inside the page, with no sideways scroll. */
+.achieve-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
-.achieve-names {
-  width: 9.5rem;
+.achieve-table {
+  width: 100%;
+  table-layout: fixed;
 }
 
-.achieve-names th,
-.achieve-names td,
-.achieve-months th,
-.achieve-months td {
-  height: 3.75rem;
-  box-sizing: border-box;
-}
-
-.achieve-names th,
-.achieve-names td {
-  white-space: nowrap;
+.achieve-table th,
+.achieve-table td {
+  padding: 0.65rem 1.1rem;
   vertical-align: middle;
 }
 
-.achieve-months-frame {
-  position: relative;
-  min-width: 0;
-}
-
-.achieve-months-frame::before {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0.85rem;
-  background: var(--bg0);
-  pointer-events: none;
-}
-
-.achieve-months {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
-
-.achieve-months table {
-  width: max-content;
-  min-width: 100%;
-}
-
-.achieve-months::-webkit-scrollbar {
-  height: 0;
-  display: none;
-}
-
-.achieve-months__cell {
-  overflow: hidden;
-  max-width: 100%;
-}
-
-.achieve-months__bar {
-  height: 14px;
-  margin-top: 0.4rem;
+.achieve-table thead th {
   background: var(--bg1);
-  border-radius: 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-align: left;
 }
 
-.achieve-months__bar > div {
-  height: 100%;
-  background: var(--ink-soft);
-  border-radius: 7px;
+.achieve-table thead th:not(:first-child),
+.achieve-table td:not(:first-child) {
+  text-align: right;
 }
 
-.achieve-months::-webkit-scrollbar-track {
-  background: var(--bg1);
+.achieve-table__month {
+  font-weight: 500;
+  font-size: 0.95rem;
+  white-space: nowrap;
 }
 
-.achieve-months::-webkit-scrollbar-thumb {
-  background: var(--ink-soft);
-  border: 3px solid var(--bg1);
-  border-radius: 7px;
+.achieve-table__month small {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
 }
 
-@media (min-width: 1800px) {
-  .achieve-layout {
-    width: min(118rem, calc(100vw - 2rem));
-    margin-left: calc((100% - min(118rem, 100vw - 2rem)) / 2);
-  }
+.achieve-table__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.achieve-table__pct {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.achieve-table__amt {
+  margin-top: 0.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.achieve-table__amt b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.achieve-table tr.is-active td {
+  background: var(--amber-wash);
+}
+
+.achieve-table tr.is-active td.achieve-table__month {
+  box-shadow: inset 3px 0 0 var(--clay);
+}
+
+.achieve-table td.is-zero .achieve-table__pct {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.achieve-table td.is-zero .achieve-table__amt b {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.achieve-table tr.is-future td.achieve-table__month {
+  color: var(--ink-soft);
+}
+
+.achieve-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .monthly-table tfoot th,

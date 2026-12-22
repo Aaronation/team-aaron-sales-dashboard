@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '../../../..')
 const TMP_ROOT = '/tmp/verify-sales-dashboard'
-const TITLE = 'Team Aaron · Weekly manager review'
-const HEADING = 'Weekly manager review'
+const TITLE = 'Team Aaron · Sales Dashboard'
+const HEADING = 'Sales Dashboard'
 const HELPERS_PREFIX = '.cursor/skills/verify-sales-dashboard/helpers'
 
 const LOCAL_COMMANDS = new Set([
@@ -593,7 +593,7 @@ async function dispatch(pageHolder, run, msg) {
     next.on('pageerror', (err) => console.error('pageerror', err))
     pageHolder.page = next
     await openDashboard(next, run.baseUrl, 60000)
-    return 'opened Weekly manager review'
+    return 'opened Sales Dashboard'
   }
   if (command === 'click' || command === 'check') {
     const role = requireFlag(flags, 'role')

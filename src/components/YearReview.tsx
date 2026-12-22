@@ -159,7 +159,7 @@ export function YearReview({
       </div>
 
       <div className="year-panels">
-        <figure className="chart-panel year-panel">
+        <figure className="chart-panel year-panel year-panel--months">
           <h2>{customer ? `${customer} · year to date by month` : 'Year to date by month'}</h2>
           <p className="year-panel__caption">
             {customer ? 'This customer only. ' : ''}
@@ -175,35 +175,37 @@ export function YearReview({
               {priorLabel}
             </li>
           </ul>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={chartRows} barGap={2} barCategoryGap="28%">
-              <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 11 }} />
-              <YAxis
-                ticks={ticks}
-                domain={[0, ticks[ticks.length - 1] ?? 0]}
-                tickFormatter={(value) => yearAxisTick(Number(value))}
-                width={52}
-                tick={{ fill: TAUPE, fontSize: 11 }}
-              />
-              <Tooltip formatter={(value) => formatMoney(Number(value))} />
-              <Bar
-                dataKey="prior"
-                name={priorLabel}
-                fill={OLIVE}
-                fillOpacity={0.45}
-                radius={[1, 1, 0, 0]}
-                isAnimationActive={false}
-              />
-              <Bar
-                dataKey="current"
-                name={thisLabel}
-                fill={CLAY}
-                radius={[1, 1, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="year-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartRows} barGap={3} barCategoryGap="16%" margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 11 }} />
+                <YAxis
+                  ticks={ticks}
+                  domain={[0, ticks[ticks.length - 1] ?? 0]}
+                  tickFormatter={(value) => yearAxisTick(Number(value))}
+                  width={64}
+                  tick={{ fill: TAUPE, fontSize: 11 }}
+                />
+                <Tooltip formatter={(value) => formatMoney(Number(value))} />
+                <Bar
+                  dataKey="prior"
+                  name={priorLabel}
+                  fill={OLIVE}
+                  fillOpacity={0.45}
+                  radius={[1, 1, 0, 0]}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="current"
+                  name={thisLabel}
+                  fill={CLAY}
+                  radius={[1, 1, 0, 0]}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </figure>
 
         <figure className="chart-panel year-panel">
