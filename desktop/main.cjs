@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, protocol } = require('electron')
+const { app, BrowserWindow, dialog, nativeImage, nativeTheme, protocol } = require('electron')
 const { existsSync, realpathSync, statSync } = require('node:fs')
 const { readFile } = require('node:fs/promises')
 const path = require('node:path')
@@ -23,6 +23,24 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ])
+
+function dockIconPath() {
+  const dark = nativeTheme.shouldUseDarkColors
+  const file = dark ? 'sales-dashboard-icon-dark-1024.png' : 'sales-dashboard-icon-day-1024.png'
+  if (app.isPackaged) return path.join(process.resourcesPath, file)
+  const folder = dark ? 'dark' : 'day'
+  return path.join(__dirname, 'icons', folder, file)
+}
+
+// The bundle icon stays Saturday's day icon. The Dock follows the Mac appearance
+// while the app is running: day icon in light appearance, dark icon in dark appearance.
+function applyDockIcon() {
+  if (process.platform !== 'darwin' || !app.dock) return
+  const iconPath = dockIconPath()
+  if (!existsSync(iconPath)) return
+  const image = nativeImage.createFromPath(iconPath)
+  if (!image.isEmpty()) app.dock.setIcon(image)
+}
 
 function distDirectory() {
   if (app.isPackaged) return path.join(process.resourcesPath, 'dist')
@@ -142,6 +160,8 @@ if (!gotLock) {
         return text(500, 'Could not read the dashboard files.')
       }),
     )
+    applyDockIcon()
+    nativeTheme.on('updated', applyDockIcon)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

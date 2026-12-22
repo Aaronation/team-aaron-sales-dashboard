@@ -1,47 +1,39 @@
 #!/bin/bash
-# Rasterize the existing favicon into a Mac icon. If that fails, packaging
-# continues with Electron's default icon.
+# Pack Saturday's day PNGs into the Mac bundle icon.
+# The PNG bytes are stored as exported. iconutil is not used, because it
+# rewrites the 16px and 32px images.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-src="$root/public/favicon.svg"
-work="$root/desktop/.icon-work"
-iconset="$root/desktop/icon.iconset"
-out="$root/desktop/icon.icns"
+python3 - "$root" <<'PY'
+import struct
+import sys
+from pathlib import Path
 
-rm -rf "$work" "$iconset"
-mkdir -p "$work"
-
-if ! qlmanage -t -s 1024 -o "$work" "$src" >/dev/null 2>&1; then
-  echo "Could not render public/favicon.svg. The Mac app will use the packager icon."
-  exit 0
-fi
-
-png=""
-for candidate in "$work/favicon.svg.png" "$work/favicon.png"; do
-  if [ -f "$candidate" ]; then
-    png="$candidate"
-    break
-  fi
-done
-
-if [ -z "$png" ]; then
-  echo "Could not render public/favicon.svg. The Mac app will use the packager icon."
-  exit 0
-fi
-
-mkdir -p "$iconset"
-sips -z 16 16 "$png" --out "$iconset/icon_16x16.png" >/dev/null
-sips -z 32 32 "$png" --out "$iconset/icon_16x16@2x.png" >/dev/null
-sips -z 32 32 "$png" --out "$iconset/icon_32x32.png" >/dev/null
-sips -z 64 64 "$png" --out "$iconset/icon_32x32@2x.png" >/dev/null
-sips -z 128 128 "$png" --out "$iconset/icon_128x128.png" >/dev/null
-sips -z 256 256 "$png" --out "$iconset/icon_128x128@2x.png" >/dev/null
-sips -z 256 256 "$png" --out "$iconset/icon_256x256.png" >/dev/null
-sips -z 512 512 "$png" --out "$iconset/icon_256x256@2x.png" >/dev/null
-sips -z 512 512 "$png" --out "$iconset/icon_512x512.png" >/dev/null
-sips -z 1024 1024 "$png" --out "$iconset/icon_512x512@2x.png" >/dev/null
-
-iconutil -c icns "$iconset" -o "$out"
-rm -rf "$work" "$iconset"
-echo "Wrote desktop/icon.icns from public/favicon.svg"
+root = Path(sys.argv[1])
+day = root / "desktop" / "icons" / "day"
+entries = [
+    ("icp4", day / "sales-dashboard-icon-day-16.png"),
+    ("ic11", day / "sales-dashboard-icon-day-32.png"),
+    ("icp5", day / "sales-dashboard-icon-day-32.png"),
+    ("ic12", day / "sales-dashboard-icon-day-64.png"),
+    ("ic07", day / "sales-dashboard-icon-day-128.png"),
+    ("ic13", day / "sales-dashboard-icon-day-256.png"),
+    ("ic08", day / "sales-dashboard-icon-day-256.png"),
+    ("ic14", day / "sales-dashboard-icon-day-512.png"),
+    ("ic09", day / "sales-dashboard-icon-day-512.png"),
+    ("ic10", day / "sales-dashboard-icon-day-1024.png"),
+]
+chunks = []
+for ostype, path in entries:
+    if not path.is_file():
+        raise SystemExit(f"Missing icon export: {path}")
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"Icon export is not a PNG: {path}")
+    chunks.append(ostype.encode("ascii") + struct.pack(">I", 8 + len(data)) + data)
+body = b"".join(chunks)
+out = root / "desktop" / "icon.icns"
+out.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+print("Wrote desktop/icon.icns from Saturday's day icon")
+PY

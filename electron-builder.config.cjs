@@ -16,6 +16,14 @@ const config = {
       from: 'dist',
       to: 'dist',
     },
+    {
+      from: 'desktop/icons/day/sales-dashboard-icon-day-1024.png',
+      to: 'sales-dashboard-icon-day-1024.png',
+    },
+    {
+      from: 'desktop/icons/dark/sales-dashboard-icon-dark-1024.png',
+      to: 'sales-dashboard-icon-dark-1024.png',
+    },
   ],
   npmRebuild: false,
   mac: {

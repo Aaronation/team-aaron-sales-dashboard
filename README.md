@@ -44,6 +44,8 @@ On Apple silicon that writes:
 
 The build matches the Mac that ran it. An Intel Mac writes its app under `release/mac/`. The app is not signed or notarized. If macOS blocks the first open, right-click the app, choose Open, then Open again.
 
+The app icon is Saturday's pair. The bundle icon, which Finder shows, is the day icon: warm sand tile, forest trend line, clay dot. While the app is running, the Dock uses that day icon in light appearance and the dark icon in dark appearance: forest tile, cream trend line, amber dot. A pinned Dock icon for an app that is not running stays the day icon.
+
 Imported lines stay in this app across Quit and a later launch. They are stored in the app’s own IndexedDB, and the review filters in its localStorage, under `~/Library/Application Support/Team Aaron Sales Dashboard`. A working set already saved in Chrome or Safari is not copied in. **Reset to seed** still clears the app’s save and loads the bundled file. Closing the window leaves the app running; quit from the app menu.
 
 `npm run dev` is unchanged (Vite on port 5173). After `npm run build`, `npm run desktop:start` opens that build in Electron without making a `.app`.
