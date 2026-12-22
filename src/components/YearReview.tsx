@@ -2,14 +2,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
 import { displayCustomer, formatCompactMoney, formatMoney, formatPct } from '../lib/aggregates'
-import { CLAY, GRID, INK, OLIVE, TAUPE } from '../lib/palette'
+import { CLAY, GRID, OLIVE, TAUPE } from '../lib/palette'
 import {
   formatPriorYearMoney,
   formatYearDelta,
@@ -39,12 +38,6 @@ type Props = {
 function yearAxisTick(value: number): string {
   if (!value) return '0'
   return formatCompactMoney(value)
-}
-
-function yearBarLabel(value: unknown): string {
-  const amount = Number(value)
-  if (!Number.isFinite(amount) || amount <= 0) return ''
-  return formatCompactMoney(amount)
 }
 
 function accountCountLabel(count: number): string {
@@ -202,18 +195,14 @@ export function YearReview({
                   fillOpacity={0.45}
                   radius={[1, 1, 0, 0]}
                   isAnimationActive={false}
-                >
-                  <LabelList dataKey="prior" formatter={yearBarLabel} position="top" fill={INK} fontSize={12} fontWeight={600} />
-                </Bar>
+                />
                 <Bar
                   dataKey="current"
                   name={thisLabel}
                   fill={CLAY}
                   radius={[1, 1, 0, 0]}
                   isAnimationActive={false}
-                >
-                  <LabelList dataKey="current" formatter={yearBarLabel} position="top" fill={INK} fontSize={12} fontWeight={600} />
-                </Bar>
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
