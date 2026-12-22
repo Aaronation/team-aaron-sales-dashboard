@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Bar,
   BarChart,
@@ -147,67 +146,6 @@ function CustomerTick({
     <text x={x} y={y} dy={4} textAnchor="end" fill={TAUPE} fontSize={12}>
       {payload?.value}
     </text>
-  )
-}
-
-function AchieveScroll({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [thumb, setThumb] = useState({ left: 0, width: 100 })
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const update = () => {
-      const width = el.scrollWidth === 0 ? 100 : Math.min(100, (el.clientWidth / el.scrollWidth) * 100)
-      const left = el.scrollWidth === 0 ? 0 : (el.scrollLeft / el.scrollWidth) * 100
-      setThumb({ left, width })
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    el.addEventListener('scroll', update)
-    return () => {
-      observer.disconnect()
-      el.removeEventListener('scroll', update)
-    }
-  }, [])
-  return (
-    <>
-      <div className="achieve-months-frame">
-        <div className="table-scroll achieve-months" ref={ref}>
-          {children}
-        </div>
-      </div>
-      {thumb.width < 99.5 ? (
-        <div className="achieve-months__bar" aria-hidden="true">
-          <div style={{ width: `${thumb.width}%`, marginLeft: `${thumb.left}%` }} />
-        </div>
-      ) : null}
-    </>
-  )
-}
-
-function ReviewMonthHeading({ active, children }: { active: boolean; children: string }) {
-  const ref = useRef<HTMLTableCellElement>(null)
-  useEffect(() => {
-    const cell = ref.current
-    if (!active || !cell) return
-    const scroller = cell.closest('.achieve-months')
-    if (!(scroller instanceof HTMLElement)) return
-    const scrollerBox = scroller.getBoundingClientRect()
-    const cellBox = cell.getBoundingClientRect()
-    const name = scroller.querySelector('thead th')
-    const nameWidth = name instanceof HTMLElement ? name.getBoundingClientRect().width : 0
-    const visibleLeft = scrollerBox.left + nameWidth
-    const visibleRight = scrollerBox.right
-    if (cellBox.left >= visibleLeft - 1 && cellBox.right <= visibleRight - 1) return
-    const room = visibleRight - visibleLeft - cellBox.width
-    scroller.scrollLeft += cellBox.left - visibleLeft - Math.max(0, room / 2)
-    if (scroller.scrollLeft > 0) scroller.scrollLeft += 28
-  }, [active, children])
-  return (
-    <th ref={ref} className={active ? 'is-active' : undefined}>
-      {children}
-    </th>
   )
 }
 
@@ -838,60 +776,55 @@ function RepTargets({
       {achieveKeys.length > 0 ? (
         <div className="rep-targets__block">
           <h4>Achieve by month</h4>
-          <div className="achieve-layout">
-            <table className="monthly-table achieve-names">
+          <p className="monthly__caption">
+            Achieve rate is that rep’s month sell-out divided by their month target. Amount line:
+            sell-out / target.
+          </p>
+          <div className="achieve-panel">
+            <table className="monthly-table achieve-table">
               <thead>
                 <tr>
-                  <th>Salesperson</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.name}>
-                    <td>{shortName(row.name)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <AchieveScroll>
-            <table className="monthly-table">
-              <thead>
-                <tr>
-                  {achieveKeys.map((monthKey) => (
-                    <ReviewMonthHeading key={monthKey} active={monthKey === activeMonthKey}>
-                      {formatMonthLabel(monthKey)}
-                    </ReviewMonthHeading>
+                  <th>Month</th>
+                  {rows.map((row) => (
+                    <th key={row.name}>{shortName(row.name)}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.name}>
-                    {achieveKeys.map((monthKey) => {
-                      const month = achieveFigure(row, monthKey)
-                      return (
-                        <td
-                          key={monthKey}
-                          className={monthKey === activeMonthKey ? 'is-active' : undefined}
-                        >
-                          <div className="achieve-months__cell">
-                            <span>{formatAchieve(month.achieve)}</span>
-                            <span className="rep-targets__amounts">
-                              <span className="rep-targets__actual">{formatCompactMoney(month.revenue)}</span>
-                              <span className="rep-targets__slash">/</span>
-                              <span className="rep-targets__target">
+                {achieveKeys.map((monthKey) => {
+                  const active = monthKey === activeMonthKey
+                  const future = activeMonthKey != null && monthKey > activeMonthKey
+                  return (
+                    <tr
+                      key={monthKey}
+                      className={active ? 'is-active' : future ? 'is-future' : undefined}
+                    >
+                      <td className="achieve-table__month">
+                        {formatMonthLabel(monthKey)}
+                        {active ? <small>Review month · MTD</small> : null}
+                        {future ? <small>Not yet reached</small> : null}
+                      </td>
+                      {rows.map((row) => {
+                        const month = achieveFigure(row, monthKey)
+                        const zero = month.achieve === 0
+                        return (
+                          <td key={row.name} className={zero ? 'is-zero' : undefined}>
+                            <div className="achieve-table__cell">
+                              <span className="achieve-table__pct">{formatAchieve(month.achieve)}</span>
+                              <span className="achieve-table__amt">
+                                <b>{formatCompactMoney(month.revenue)}</b>
+                                {' / '}
                                 {month.target == null ? 'no target' : formatCompactMoney(month.target)}
                               </span>
-                            </span>
-                          </div>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
+                            </div>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
-            </AchieveScroll>
           </div>
         </div>
       ) : null}

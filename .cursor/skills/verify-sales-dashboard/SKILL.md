@@ -117,7 +117,7 @@ node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs expect-value --lab
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs expect-text --text 'HK$30,000' --scope "Monthly sales" --exact
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs expect-row --scope "Monthly sales" --row "Nov 2026" --text 'HK$30,000'
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs expect-count --scope css:.share-list --text "10.0%" --exact --count 2
-node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs expect-absent --text "Nov 2026" --scope "Monthly sales"
+node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs expect-absent --text "Nov 2026" --scope css:.monthly-metrics
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs screenshot --name 04-november-share --scope css:.share-list
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs aria --name 04-november-share --scope css:.share-list
 node .cursor/skills/verify-sales-dashboard/helpers/verify.mjs sha256 --file public/data/sales-line-items.json --name seed-before

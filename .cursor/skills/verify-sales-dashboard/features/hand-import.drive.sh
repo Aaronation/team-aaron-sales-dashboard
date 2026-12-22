@@ -17,7 +17,7 @@ V=(node "$ROOT/.cursor/skills/verify-sales-dashboard/helpers/verify.mjs")
 "${V[@]}" expect-checked --role radio --name "Merge into current"
 "${V[@]}" expect-unchecked --role radio --name "Replace all"
 "${V[@]}" expect-enabled --role button --name "Load sample export"
-"${V[@]}" expect-absent --text "Nov 2026" --scope "Monthly sales"
+"${V[@]}" expect-absent --text "Nov 2026" --scope css:.monthly-metrics
 "${V[@]}" expect-absent --text "sample-kingdee-import.csv"
 "${V[@]}" expect-text --text "bundled seed" --scope role:contentinfo
 "${V[@]}" expect-count --scope css:.share-list --text 'HK$365,530' --exact --count 1

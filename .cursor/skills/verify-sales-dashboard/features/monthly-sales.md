@@ -28,7 +28,7 @@ Preconditions:
 - `open` has loaded the seed. No sample import yet, so November is absent.
 - Salesperson value is `all` (visible label `All reps`).
 
-- **Seed months.** In region `Monthly sales`, expect `Aug 2026`, `Sep 2026`, and `Oct 2026`. Run `expect-absent --text "Nov 2026" --scope "Monthly sales"`.
+- **Seed months.** In region `Monthly sales`, expect `Aug 2026`, `Sep 2026`, and `Oct 2026`. Run `expect-absent --text "Nov 2026" --scope css:.monthly-metrics`. Achieve by month still lists Nov 2026 and Dec 2026 as not yet reached.
 - **Amounts.** Run `expect-row --scope "Monthly sales" --row "Aug 2026" --text "HK$1,913,059"`, the same for `Sep 2026` / `HK$2,584,748`, and for `Oct 2026` / `HK$725,442`. The Oct row also contains `review month` while the week value is `2026-W42`.
 - **Targets stay visible for all reps.** The Oct row contains `HK$3,300,000`. The Aug row contains `HK$3,500,000`.
 - **Week inside October does not change the month amount.** Run `select --label "Review week" --value 2026-W41`. The Oct row still contains `HK$725,442` and `review month`. The hero week is `2026-W41 · 10-05 → 10-11`.
@@ -47,7 +47,7 @@ The commands for the three charts are `features/monthly-charts.drive.sh`.
 
 - Month totals ignore the review week. They still follow salesperson, department, and search. A rep filter changes the month HKD and hides the team-target column.
 - The highlighted row follows the week's month. `2026-W42` and `2026-W41` are both October. `2026-W36` (`08-31 → 09-06`) highlights September because the highlight uses the week's end date.
-- November is not in the seed. It appears only after an import that contains November lines. Do not treat a missing `Nov 2026` on a fresh `open` as a failed month chart.
+- November is not in the seed month table. It appears in that table only after an import that contains November lines. Achieve by month lists January–December of the review year, so `Nov 2026` is on the page before that import, marked not yet reached.
 - Assert the Month table via `expect-row`. The bar chart draws the same totals as SVG ticks (`k`), which are the wrong string to match.
 - The day chart’s x-axis is the review month’s working-day dates. The dashed line is last month’s revenue at the same index, so day 1 is not the same calendar date. October’s first point is 10-02 against September’s 09-01, because 1 Oct is a public holiday.
 - Customer bars are month-to-date from the 1st through the selected week’s end. The muted bar is last month through the working day at the same index (October W42 is 11 working days, through 10-18, against September through 09-15). Changing the week changes that window. The month table still ignores the week.

@@ -387,12 +387,12 @@ describe('missing prior year', () => {
 })
 
 describe('compact year columns', () => {
-  it('uses the signed-off m-break and a leading plus on a gain', () => {
+  it('keeps compact year amounts in thousands and a leading plus on a gain', () => {
     expect(formatCompactMoney(1_499_999)).toBe('$1,500k')
-    expect(formatCompactMoney(1_500_000)).toBe('$1.5m')
-    expect(formatCompactMoney(18_600_000)).toBe('$18.6m')
-    expect(formatCompactMoney(16_100_000)).toBe('$16.1m')
-    expect(formatYearDelta(2_500_000)).toBe('+$2.5m')
+    expect(formatCompactMoney(1_500_000)).toBe('$1,500k')
+    expect(formatCompactMoney(18_600_000)).toBe('$18,600k')
+    expect(formatCompactMoney(16_100_000)).toBe('$16,100k')
+    expect(formatYearDelta(2_500_000)).toBe('+$2,500k')
     expect(formatYearDelta(-320_400)).toBe('-$320k')
     expect(formatYearDelta(0)).toBe('$0k')
     expect(formatYearDelta(Number.NaN)).toBe('—')
@@ -401,7 +401,7 @@ describe('compact year columns', () => {
   it('spaces the chart ticks so a label is not rounded onto its neighbor', () => {
     expect(yearAxisTicks(0)).toEqual([0])
     expect(yearAxisTicks(2_600_000)).toEqual([0, 1_500_000, 3_000_000])
-    expect(yearAxisTicks(2_600_000).slice(1).map((tick) => formatCompactMoney(tick))).toEqual(['$1.5m', '$3.0m'])
+    expect(yearAxisTicks(2_600_000).slice(1).map((tick) => formatCompactMoney(tick))).toEqual(['$1,500k', '$3,000k'])
     expect(yearAxisTicks(800_000)).toEqual([0, 500_000, 1_000_000])
     expect(yearAxisTicks(Number.NaN)).toEqual([0])
   })

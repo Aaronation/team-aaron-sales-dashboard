@@ -5,15 +5,20 @@ import { formatCompactMoney, repMonthAchievements } from './aggregates'
 import type { SalesPayload } from './types'
 
 describe('compact money for Achieve by month', () => {
-  it('rounds below $1.5m to the nearest thousand and $1.5m up to tenths of a million', () => {
+  it('rounds every amount to the nearest thousand with k', () => {
     expect(formatCompactMoney(1_057_797)).toBe('$1,058k')
     expect(formatCompactMoney(1_023_000)).toBe('$1,023k')
     expect(formatCompactMoney(366_000)).toBe('$366k')
     expect(formatCompactMoney(440)).toBe('$0k')
     expect(formatCompactMoney(1_499_999)).toBe('$1,500k')
-    expect(formatCompactMoney(1_500_000)).toBe('$1.5m')
-    expect(formatCompactMoney(1_715_000)).toBe('$1.7m')
-    expect(formatCompactMoney(1_617_000)).toBe('$1.6m')
+    expect(formatCompactMoney(1_500_000)).toBe('$1,500k')
+    expect(formatCompactMoney(1_715_000)).toBe('$1,715k')
+    expect(formatCompactMoney(1_617_000)).toBe('$1,617k')
+    expect(formatCompactMoney(1_568_000)).toBe('$1,568k')
+    expect(formatCompactMoney(1_666_000)).toBe('$1,666k')
+    expect(formatCompactMoney(1_913_059)).toBe('$1,913k')
+    expect(formatCompactMoney(2_584_748)).toBe('$2,585k')
+    expect(formatCompactMoney(725_442)).toBe('$725k')
     expect(formatCompactMoney(-320_400)).toBe('-$320k')
     expect(formatCompactMoney(Number.NaN)).toBe('—')
   })
@@ -29,9 +34,9 @@ describe('compact money for Achieve by month', () => {
       return `${rate} ${actual} / ${target}`
     }
 
-    expect(line('Aaron Chang', '2026-08')).toBe('61.7% $1,058k / $1.7m')
-    expect(line('Aaron Chang', '2026-09')).toBe('80.0% $1,293k / $1.6m')
-    expect(line('Aaron Chang', '2026-10')).toBe('22.6% $366k / $1.6m')
+    expect(line('Aaron Chang', '2026-08')).toBe('61.7% $1,058k / $1,715k')
+    expect(line('Aaron Chang', '2026-09')).toBe('80.0% $1,293k / $1,617k')
+    expect(line('Aaron Chang', '2026-10')).toBe('22.6% $366k / $1,617k')
     expect(line('Kelvin Lai', '2026-08')).toBe('49.3% $535k / $1,085k')
     expect(line('Kelvin Lai', '2026-09')).toBe('92.0% $941k / $1,023k')
     expect(line('Kelvin Lai', '2026-10')).toBe('22.0% $225k / $1,023k')
