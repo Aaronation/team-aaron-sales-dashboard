@@ -12,7 +12,9 @@
     "test": "vitest run",
     "preview": "vite preview",
     "desktop:start": "electron .",
-    "desktop:build": "npm run build && bash desktop/make-icon.sh && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never -c electron-builder.config.cjs"
+    "desktop:build": "npm run build && bash desktop/make-icon.sh && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never -c electron-builder.config.cjs",
+    "ios:project": "xcodegen generate --spec ios/project.yml --project ios",
+    "ios:build": "npm run ios:project && xcodebuild -project ios/SalesDashboard.xcodeproj -scheme SalesDashboard -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build"
   },
   "dependencies": {
     "react": "^19.2.8",

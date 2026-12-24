@@ -813,8 +813,10 @@ function RepTargets({
                               <span className="achieve-table__pct">{formatAchieve(month.achieve)}</span>
                               <span className="achieve-table__amt">
                                 <b>{formatCompactMoney(month.revenue)}</b>
-                                {' / '}
-                                {month.target == null ? 'no target' : formatCompactMoney(month.target)}
+                                <span className="achieve-table__sep">{' / '}</span>
+                                <span className="achieve-table__target">
+                                  {month.target == null ? 'no target' : formatCompactMoney(month.target)}
+                                </span>
                               </span>
                             </div>
                           </td>

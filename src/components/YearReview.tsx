@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -33,11 +34,25 @@ type Props = {
   sourceNote: string
   customer: string | null
   onSelectCustomer: (name: string) => void
+  /** iPhone has no hover. Tap a month to show the amounts, tap again to hide. */
+  tapAmounts?: boolean
 }
 
 function yearAxisTick(value: number): string {
   if (!value) return '0'
   return formatCompactMoney(value)
+}
+
+/** Map a tap on the year chart to a month. The plot starts after the Y axis. */
+function monthIndexAt(clientX: number, node: HTMLElement, count: number): number | null {
+  const rect = node.getBoundingClientRect()
+  const left = 64
+  const right = 8
+  const plot = rect.width - left - right
+  if (plot <= 0 || count <= 0) return null
+  const x = clientX - rect.left - left
+  if (x < 0 || x > plot) return null
+  return Math.min(count - 1, Math.max(0, Math.floor((x / plot) * count)))
 }
 
 function accountCountLabel(count: number): string {
@@ -114,7 +129,13 @@ export function YearReview({
   sourceNote,
   customer,
   onSelectCustomer,
+  tapAmounts = false,
 }: Props) {
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
+  function pickMonth(label: unknown) {
+    if (!tapAmounts || typeof label !== 'string' || !label) return
+    setPickedMonth((current) => (current === label ? null : label))
+  }
   const thisLabel = String(stretch.thisYear)
   const priorLabel = String(stretch.priorYear)
   const yoyClass =
@@ -175,9 +196,25 @@ export function YearReview({
               {priorLabel}
             </li>
           </ul>
-          <div className="year-chart">
+          <div
+            className="year-chart"
+            onPointerUp={
+              tapAmounts
+                ? (event) => {
+                    const index = monthIndexAt(event.clientX, event.currentTarget, chartRows.length)
+                    if (index == null) return
+                    pickMonth(chartRows[index]?.label)
+                  }
+                : undefined
+            }
+          >
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartRows} barGap={3} barCategoryGap="16%" margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
+              <BarChart
+                data={chartRows}
+                barGap={3}
+                barCategoryGap="16%"
+                margin={{ top: 18, right: 8, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
                 <XAxis dataKey="label" tick={{ fill: TAUPE, fontSize: 11 }} />
                 <YAxis
@@ -187,7 +224,7 @@ export function YearReview({
                   width={64}
                   tick={{ fill: TAUPE, fontSize: 11 }}
                 />
-                <Tooltip formatter={(value) => formatMoney(Number(value))} />
+                {tapAmounts ? null : <Tooltip formatter={(value) => formatMoney(Number(value))} />}
                 <Bar
                   dataKey="prior"
                   name={priorLabel}
@@ -206,6 +243,20 @@ export function YearReview({
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {tapAmounts && pickedMonth ? (
+            <p className="year-chart-tip">
+              {pickedMonth}
+              {' · '}
+              {thisLabel}{' '}
+              {formatCompactMoney(chartRows.find((row) => row.label === pickedMonth)?.current ?? 0)}
+              {' · '}
+              {priorLabel}{' '}
+              {formatPriorYearMoney(
+                chartRows.find((row) => row.label === pickedMonth)?.prior ?? 0,
+                priorYearInFile,
+              )}
+            </p>
+          ) : null}
         </figure>
 
         <figure className="chart-panel year-panel">
