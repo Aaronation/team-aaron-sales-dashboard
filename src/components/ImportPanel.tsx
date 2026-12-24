@@ -1,17 +1,31 @@
 import { useState } from 'react'
 import { IMPORT_COLUMN_HINT, type ImportMode } from '../lib/ingest'
+import type { LineItem } from '../lib/types'
+import { DeleteInvoicePanel } from './DeleteInvoicePanel'
 
 type Props = {
   busy: boolean
   note: string | null
   error: string | null
+  items: LineItem[]
   onImportFile: (file: File, mode: ImportMode) => void
   onLoadSample: (mode: ImportMode) => void
   onReset: () => void
+  onDeleteInvoice: (invoice: string) => void
   saved: boolean
 }
 
-export function ImportPanel({ busy, note, error, onImportFile, onLoadSample, onReset, saved }: Props) {
+export function ImportPanel({
+  busy,
+  note,
+  error,
+  items,
+  onImportFile,
+  onLoadSample,
+  onReset,
+  onDeleteInvoice,
+  saved,
+}: Props) {
   const [mode, setMode] = useState<ImportMode>('merge')
 
   return (
@@ -20,9 +34,9 @@ export function ImportPanel({ busy, note, error, onImportFile, onLoadSample, onR
         <h2>Import raw data</h2>
         <p>
           Upload a Kingdee export or a Coweasy Sales by Customers workbook (.xls or .xlsx) to
-          update the dashboard. Merge and Replace are saved in this browser and come back after
-          a refresh. Reset to seed clears that save and reloads the bundled file. Auto-sync is
-          not connected; this uses the same ingest a future sync would call.
+          update the dashboard. Merge, Replace, and Delete invoice are saved in this browser and
+          come back after a refresh. Reset to seed clears that save and reloads the bundled file.
+          Auto-sync is not connected; this uses the same ingest a future sync would call.
         </p>
       </header>
       <div className="import-panel__controls">
@@ -68,6 +82,7 @@ export function ImportPanel({ busy, note, error, onImportFile, onLoadSample, onR
         <button type="button" disabled={busy} onClick={onReset}>
           Reset to seed
         </button>
+        <DeleteInvoicePanel items={items} busy={busy} onDelete={onDeleteInvoice} />
       </div>
       <p className="import-panel__hint">{IMPORT_COLUMN_HINT}</p>
       {error ? (

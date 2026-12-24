@@ -64,6 +64,7 @@ import { forecastScopeNote, reviewTarget, workingDayForecast } from './lib/forec
 import { mtdWorkingDays } from './lib/hkHolidays'
 import { initialFilters, reconcileFilters } from './lib/filters'
 import { ALL_REPS_SKU_BAR, customerBarColor } from './lib/palette'
+import { deleteInvoiceLines, describeInvoiceDelete } from './lib/deleteInvoice'
 import { mergeImportedItems, type ImportMode } from './lib/ingest'
 import { canonicalizeCustomers } from './lib/partnerAliases'
 import { readImportFile, type LoadedImport } from './lib/readImportFile'
@@ -424,6 +425,45 @@ export default function App() {
     }
   }
 
+  async function handleDeleteInvoice(invoice: string) {
+    if (!payload || importingRef.current) return
+    importingRef.current = true
+    setImporting(true)
+    setImportError(null)
+    try {
+      const deleted = deleteInvoiceLines(payload.lineItems, invoice)
+      if (deleted.removed === 0) {
+        setImportError(`Invoice ${invoice} is not in the working set.`)
+        return
+      }
+      const next: SalesPayload = {
+        ...payload,
+        meta: {
+          ...payload.meta,
+          generatedFrom: [...payload.meta.generatedFrom, `delete:${invoice}`],
+          mergedRows: deleted.lineItems.length,
+        },
+        lineItems: deleted.lineItems,
+      }
+      const note = describeInvoiceDelete(invoice, deleted.removed, deleted.lineItems.length)
+      const reconciled = reconcileFilters(filters ?? initialFilters(next.lineItems), next.lineItems)
+      try {
+        await saveImport(workingSetStore, next, reconciled, note)
+        persistedRef.current = true
+        setSaved(true)
+      } catch {
+        setImportError('This browser could not save the invoice deletion.')
+      }
+      setPayload(next)
+      keepMonthPin(reconciled.weekKey)
+      setFilters(reconciled)
+      setImportNote(note)
+    } finally {
+      importingRef.current = false
+      setImporting(false)
+    }
+  }
+
   if (error) {
     return (
       <div className="shell shell--error">
@@ -504,6 +544,7 @@ export default function App() {
         busy={importing}
         note={importNote}
         error={importError}
+        items={canonicalLines}
         onImportFile={(file, mode) => {
           void handleImport(file, mode)
         }}
@@ -512,6 +553,9 @@ export default function App() {
         }}
         onReset={() => {
           void handleReset()
+        }}
+        onDeleteInvoice={(invoice) => {
+          void handleDeleteInvoice(invoice)
         }}
         saved={saved}
       />
@@ -659,10 +703,14 @@ export default function App() {
         <p>
           Phase 3 · {invoiceCount.toLocaleString()} invoices · ISO week{' '}
           {filters.weekKey}
-          {payload.meta.generatedFrom.some((name) => name.startsWith('import:'))
+          {payload.meta.generatedFrom.some((name) => name.startsWith('import:') || name.startsWith('delete:'))
             ? ` · ${payload.meta.generatedFrom
-                .filter((name) => name.startsWith('import:'))
-                .map((name) => name.replace(/^import:/, ''))
+                .filter((name) => name.startsWith('import:') || name.startsWith('delete:'))
+                .map((name) =>
+                  name.startsWith('delete:')
+                    ? `deleted ${name.replace(/^delete:/, '')}`
+                    : name.replace(/^import:/, ''),
+                )
                 .join(', ')}`
             : ' · bundled seed'}
           {priorStart && priorEnd ? ` · MoM baseline ${priorStart} → ${priorEnd}` : ''}
