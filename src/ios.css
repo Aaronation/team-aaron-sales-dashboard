@@ -1,0 +1,550 @@
+/* iPhone Duo layout. The web dashboard and the Mac app do not load these rules
+   unless the page is running inside the iOS wrapper. */
+
+html.ios-app,
+html.ios-app body,
+html.ios-app #root {
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--bg1);
+}
+
+html.ios-app body {
+  min-width: 0;
+  background: var(--bg1);
+}
+
+.shell--ios {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.55rem 0.75rem 1.4rem;
+  overflow-x: hidden;
+}
+
+.shell--ios.shell--bar-right,
+.shell--ios.shell--bar-left {
+  padding-right: 0.9rem;
+  padding-left: 0.9rem;
+}
+
+.shell--ios .hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* Inner portrait status bar sits over the trailing header, left of the side rail. */
+.shell--ios.shell--wide:not(.shell--land) .hero {
+  padding-right: 7.6rem;
+}
+
+/* Inner sideways keeps the status bar in the rail column. Leave a gap so the
+   review-week label does not sit against the clock. */
+.shell--ios.shell--wide.shell--land .hero {
+  padding-right: 1.1rem;
+}
+
+.shell--ios .hero__brand {
+  min-width: 0;
+}
+
+.shell--ios .hero__eyebrow {
+  white-space: nowrap;
+}
+
+.shell--ios .hero__logo {
+  height: 22px;
+  margin-bottom: 0.2rem;
+}
+
+.shell--ios .hero h1 {
+  font-size: 1.55rem;
+}
+
+/* Front and both Split View halves stack the review week under the title.
+   The status bar stays in the rail, so the pill stays on the left. */
+.shell--ios.shell--compact .hero {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.shell--ios.shell--compact .hero__brand {
+  flex: none;
+  min-width: 0;
+}
+
+
+.shell--ios.shell--compact .hero h1 {
+  font-size: 1.28rem;
+}
+
+.shell--ios .hero__lede,
+.shell--ios .hero__aside {
+  display: none;
+}
+
+.shell--ios .ios-week {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  margin: 0.15rem 0 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 58%;
+}
+
+.shell--ios.shell--compact .ios-week {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.shell--ios .ios-week__label {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.shell--ios .ios-week__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--clay);
+  background: var(--paper);
+  color: var(--accent-deep);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem 0.32rem 0.55rem;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.shell--ios .ios-week__pill svg {
+  flex: none;
+}
+
+.shell--ios.shell--compact .ios-week__pill {
+  font-size: 0.68rem;
+  padding: 0.28rem 0.5rem 0.28rem 0.45rem;
+}
+
+/* Search results sit in the page column. Keep the amount clear of the side rail. */
+.shell--ios .ios-search__results {
+  overflow: hidden;
+}
+
+.shell--ios .ios-search__amount {
+  padding-right: 0.15rem;
+}
+
+.shell--ios .ios-mom {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.shell--ios.shell--compact .ios-mom {
+  font-size: 0.62rem;
+  text-align: left;
+}
+
+.shell--ios .ios-land-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.shell--ios .ios-land-pair .forecast,
+.shell--ios .ios-land-pair .rep-board {
+  margin-top: 0;
+}
+
+.shell--ios .ios-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.85rem;
+}
+
+.shell--ios .ios-chips span {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.shell--ios .import-panel,
+.shell--ios .filters,
+.shell--ios .view-row,
+.shell--ios .view-row__field,
+.shell--ios .footer {
+  display: none;
+}
+
+.shell--ios .kpis__label,
+.shell--ios .kpis__hint,
+.shell--ios .forecast__grid .kpis__label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.shell--ios .kpis__hint {
+  font-size: 0.74rem;
+}
+
+.shell--ios .import-panel.import-panel--ios-open {
+  display: block;
+  position: fixed;
+  z-index: 20;
+  inset: 12% 12px 12px;
+  overflow: auto;
+  background: var(--paper);
+  border-radius: 18px;
+  padding: 1rem;
+  box-shadow: 0 12px 40px rgba(61, 52, 44, 0.18);
+}
+
+.shell--ios.shell--bar-right .import-panel.import-panel--ios-open {
+  right: calc(78px + env(safe-area-inset-right, 0px));
+}
+
+.shell--ios.shell--bar-left .import-panel.import-panel--ios-open {
+  left: calc(78px + env(safe-area-inset-left, 0px));
+}
+
+.shell--ios .view-row {
+  margin-top: 0;
+}
+
+.shell--ios .kpis:not(.kpis--year),
+.shell--ios .forecast__grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.shell--ios .kpis > div,
+.shell--ios .forecast__grid > div {
+  padding: 0.75rem 0.8rem;
+}
+
+.shell--ios .kpis__value {
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
+.shell--ios .forecast .kpis__value {
+  font-size: 0.92rem;
+}
+
+.shell--ios.shell--wide:not(.shell--land) .forecast__grid > div {
+  padding: 0.6rem 0.45rem;
+}
+
+/* Inner portrait is 669 pt wide. Five scorecard amounts do not fit, and the
+   approved board places three cards on the first row and two on the second. */
+.shell--ios.shell--wide:not(.shell--land) .kpis:not(.kpis--year) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.shell--ios.shell--wide:not(.shell--land) .hero h1 {
+  font-size: 1.35rem;
+}
+
+.shell--ios.shell--wide:not(.shell--land) .ios-week__pill {
+  font-size: 0.72rem;
+  padding: 0.28rem 0.55rem;
+}
+
+.shell--ios.shell--wide.shell--land .kpis:not(.kpis--year) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.shell--ios.shell--wide .kpis > div:last-child {
+  grid-column: auto;
+}
+
+.shell--ios.shell--wide:not(.shell--land) .forecast__grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Full inner sideways Month keeps the four forecast cards on one row.
+   Week places that panel beside the rep board, so those four cards stay 2 by 2. */
+.shell--ios.shell--wide.shell--land .forecast__grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.shell--ios.shell--wide.shell--land .ios-land-pair .forecast__grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.shell--ios .charts,
+.shell--ios .monthly__grid,
+.shell--ios .year-panels {
+  grid-template-columns: 1fr;
+}
+
+.shell--ios.shell--wide .charts,
+.shell--ios.shell--wide .monthly__grid,
+.shell--ios.shell--wide.shell--land .year-panels {
+  grid-template-columns: 1fr 1fr;
+}
+
+.shell--ios .achieve-table__amt {
+  white-space: normal;
+}
+
+.shell--ios.shell--compact .achieve-table th,
+.shell--ios.shell--compact .achieve-table td {
+  padding: 0.5rem 0.28rem;
+}
+
+.shell--ios.shell--compact .achieve-table__month {
+  width: 4.8rem;
+  white-space: normal;
+  font-size: 0.78rem;
+}
+
+.shell--ios.shell--compact .achieve-table__month small {
+  display: block;
+  max-width: 4.6rem;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.shell--ios.shell--compact .achieve-table__amt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: normal;
+  font-size: 0.68rem;
+}
+
+.shell--ios.shell--compact .achieve-table__amt b {
+  display: block;
+}
+
+.shell--ios.shell--compact .achieve-table__sep {
+  display: none;
+}
+
+.shell--ios.shell--compact .achieve-table__amt .achieve-table__target::before {
+  content: '/ ';
+}
+
+.shell--ios .year-chart-tip {
+  margin: 0.5rem 0 0;
+  padding: 0.55rem 0.7rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+
+.shell--ios .ios-banner {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.7rem;
+  z-index: 8;
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.9rem;
+  background: rgba(243, 234, 216, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(61, 52, 44, 0.12);
+}
+
+.shell--ios.shell--bar-right .ios-banner {
+  right: 5.4rem;
+}
+
+.shell--ios.shell--bar-left .ios-banner {
+  left: 5.4rem;
+}
+
+.shell--ios .ios-banner__mark {
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 999px;
+  background: var(--accent-deep);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  flex: none;
+}
+
+.shell--ios .ios-search {
+  margin-top: 0.2rem;
+}
+
+.shell--ios .ios-search__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.shell--ios .ios-search__field {
+  flex: 1;
+}
+
+.shell--ios .ios-search__field input {
+  width: 100%;
+  height: 2.6rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 1rem 0 2.2rem;
+  background: var(--paper)
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23866C5A' stroke-width='1.6'><circle cx='7' cy='7' r='4.5'/><path d='M10.5 10.5 14 14'/></svg>")
+    0.75rem 50% no-repeat;
+  font: inherit;
+}
+
+.shell--ios .ios-search__cancel {
+  border: 0;
+  background: transparent;
+  color: var(--accent-deep);
+  font: inherit;
+  font-weight: 600;
+}
+
+.shell--ios .ios-search__results {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.9rem 1rem 0.4rem;
+}
+
+.shell--ios .ios-search__results h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.shell--ios .ios-search__count,
+.shell--ios .ios-search__hint,
+.shell--ios .ios-search__empty {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.shell--ios .ios-search__results ul {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.shell--ios .ios-search__results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.8rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.shell--ios .ios-search__meta,
+.shell--ios .ios-search__rep {
+  grid-column: 1 / -1;
+}
+
+.shell--ios .ios-search__name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.shell--ios .ios-search__amount {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell--ios .ios-search__meta,
+.shell--ios .ios-search__rep {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.shell--ios .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.shell--ios .monthly-table,
+.shell--ios .line-table,
+.shell--ios .rep-board {
+  font-size: 0.86rem;
+}
+
+/* The web sheet stacks a rep row under 900px. The approved Duo boards keep
+   the amount, MoM, and prior period on the right of every pose. */
+.shell--ios .rep-board li {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.shell--ios .rep-board__nums {
+  align-items: flex-end;
+  text-align: right;
+  flex: none;
+}
+
+/* Wide tables stay inside the page column. Swipe sideways for the later columns. */
+.shell--ios .table-wrap,
+.shell--ios .table-scroll {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.shell--ios .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.shell--ios .table-scroll table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.shell--ios .monthly,
+.shell--ios .chart-panel,
+.shell--ios .year-review {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shell--ios .chart-panel,
+.shell--ios .monthly,
+.shell--ios .year-review {
+  overflow: hidden;
+}
+
+.shell--ios .forecast {
+  overflow: visible;
+}
+
+.shell--ios .forecast__grid > div {
+  min-width: 0;
+}

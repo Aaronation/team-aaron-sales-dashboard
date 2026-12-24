@@ -1,0 +1,80 @@
+name: SalesDashboard
+options:
+  bundleIdPrefix: hk.momax
+  deploymentTarget:
+    iOS: "27.1"
+  createIntermediateGroups: true
+  xcodeVersion: "27.2"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "27.1"
+    SUPPORTS_MACCATALYST: NO
+targets:
+  SalesDashboard:
+    type: application
+    platform: iOS
+    sources:
+      - path: SalesDashboard
+        excludes:
+          - dist/**
+          - dist
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: hk.momax.team-aaron-sales-dashboard.ios
+        PRODUCT_NAME: Sales Dashboard
+        INFOPLIST_FILE: SalesDashboard/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGNING_ALLOWED: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        ENABLE_PREVIEWS: NO
+    info:
+      path: SalesDashboard/Info.plist
+      properties:
+        CFBundleDisplayName: Sales Dashboard
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+    preBuildScripts:
+      - name: Build dashboard web assets
+        script: |
+          set -euo pipefail
+          ROOT="${SRCROOT}/.."
+          export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+          cd "$ROOT"
+          if [ ! -d node_modules ]; then
+            npm ci
+          fi
+          npm run build
+          rm -rf "${SRCROOT}/SalesDashboard/dist"
+          mkdir -p "${SRCROOT}/SalesDashboard/dist"
+          cp -R "${ROOT}/dist/." "${SRCROOT}/SalesDashboard/dist/"
+        basedOnDependencyAnalysis: false
+    postBuildScripts:
+      - name: Copy dashboard into app bundle
+        script: |
+          set -euo pipefail
+          DEST="${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/dist"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp -R "${SRCROOT}/SalesDashboard/dist/." "$DEST/"
+        basedOnDependencyAnalysis: false
+schemes:
+  SalesDashboard:
+    build:
+      targets:
+        SalesDashboard: all
+    run:
+      config: Debug
+    archive:
+      config: Release

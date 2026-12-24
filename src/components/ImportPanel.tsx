@@ -13,6 +13,10 @@ type Props = {
   onReset: () => void
   onDeleteInvoice: (invoice: string) => void
   saved: boolean
+  /** iPhone keeps Delete invoice and Reset to seed in the More menu. */
+  ios?: boolean
+  open?: boolean
+  onClose?: () => void
 }
 
 export function ImportPanel({
@@ -25,17 +29,31 @@ export function ImportPanel({
   onReset,
   onDeleteInvoice,
   saved,
+  ios = false,
+  open = false,
+  onClose,
 }: Props) {
   const [mode, setMode] = useState<ImportMode>('merge')
 
   return (
-    <section className="import-panel" aria-label="Import raw data">
+    <section
+      className={['import-panel', ios && open ? 'import-panel--ios-open' : ''].filter(Boolean).join(' ')}
+      aria-label="Import raw data"
+    >
       <header>
         <h2>Import raw data</h2>
+        {ios && onClose ? (
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        ) : null}
         <p>
           Upload a Kingdee export or a Coweasy Sales by Customers workbook (.xls or .xlsx) to
-          update the dashboard. Merge, Replace, and Delete invoice are saved in this browser and
-          come back after a refresh. Reset to seed clears that save and reloads the bundled file.
+          update the dashboard.{' '}
+          {ios
+            ? 'Merge and Replace stay on this phone and come back after a refresh.'
+            : 'Merge, Replace, and Delete invoice are saved in this browser and come back after a refresh.'}{' '}
+          Reset to seed clears that save and reloads the bundled file.
           Auto-sync is not connected; this uses the same ingest a future sync would call.
         </p>
       </header>
@@ -79,10 +97,12 @@ export function ImportPanel({
         <button type="button" disabled={busy} onClick={() => onLoadSample(mode)}>
           {busy ? 'Working…' : 'Load sample export'}
         </button>
-        <button type="button" disabled={busy} onClick={onReset}>
-          Reset to seed
-        </button>
-        <DeleteInvoicePanel items={items} busy={busy} onDelete={onDeleteInvoice} />
+        {ios ? null : (
+          <button type="button" disabled={busy} onClick={onReset}>
+            Reset to seed
+          </button>
+        )}
+        {ios ? null : <DeleteInvoicePanel items={items} busy={busy} onDelete={onDeleteInvoice} />}
       </div>
       <p className="import-panel__hint">{IMPORT_COLUMN_HINT}</p>
       {error ? (
@@ -91,7 +111,7 @@ export function ImportPanel({
         </p>
       ) : null}
       {note ? <p className="import-panel__note">{note}</p> : null}
-      {saved ? <p className="import-panel__saved">Working set saved in this browser.</p> : null}
+      {saved && !ios ? <p className="import-panel__saved">Working set saved in this browser.</p> : null}
     </section>
   )
 }
