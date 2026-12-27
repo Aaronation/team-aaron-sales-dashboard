@@ -240,9 +240,13 @@ private struct SideRail: View {
                     Button(shortName(name)) { store.setSalesperson(name) }
                 }
             } label: {
-                railGlyph("person")
+                railMark("person")
             }
             .buttonStyle(.plain)
+            .frame(width: 40, height: 40)
+            .clipShape(Circle())
+            .padding(2)
+            .contentShape(Rectangle())
             .accessibilityLabel("Salesperson")
             .railOuterGap(railOnLeft: railOnLeft, gap: 16)
 
@@ -269,9 +273,13 @@ private struct SideRail: View {
                     }
                 }
             } label: {
-                railGlyph("ellipsis")
+                railMark("ellipsis")
             }
             .buttonStyle(.plain)
+            .frame(width: 40, height: 40)
+            .clipShape(Circle())
+            .padding(2)
+            .contentShape(Rectangle())
             .accessibilityLabel("More")
             .railOuterGap(railOnLeft: railOnLeft, gap: 16)
 
@@ -300,6 +308,12 @@ private struct SideRail: View {
     }
 
     private func railGlyph(_ systemName: String, tint: Color? = nil) -> some View {
+        railMark(systemName, tint: tint)
+            .padding(2)
+            .contentShape(Rectangle())
+    }
+
+    private func railMark(_ systemName: String, tint: Color? = nil) -> some View {
         Image(systemName: systemName)
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(tint ?? ink)
@@ -312,8 +326,6 @@ private struct SideRail: View {
             }
             .clipShape(Circle())
             .frame(width: 40, height: 40)
-            .padding(2)
-            .contentShape(Rectangle())
     }
 
     private func grainButton(_ value: String, title: String, icon: String) -> some View {
