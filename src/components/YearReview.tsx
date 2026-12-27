@@ -175,7 +175,7 @@ export function YearReview({
         <div>
           <p className="kpis__label">Year on year</p>
           <p className={yoyClass}>{totals.deltaPct == null ? '—' : formatPct(totals.deltaPct)}</p>
-          <p className="kpis__hint">{formatYearDelta(totals.delta)}</p>
+          <p className="kpis__hint">{tapAmounts && !priorYearInFile ? '—' : formatYearDelta(totals.delta)}</p>
         </div>
       </div>
 
@@ -263,7 +263,7 @@ export function YearReview({
           <h2>Top customers</h2>
           <p className="year-panel__caption">
             {customer
-              ? 'Team list stays visible, still top 10, no year stack. Click another name to switch customer.'
+              ? `Team list stays visible, still top 10, no year stack. ${tapAmounts ? 'Tap' : 'Click'} another name to switch customer.`
               : 'This year’s YTD, with last year as a quiet second figure. No year stack. Select a customer to compare years.'}
           </p>
           {customers.length === 0 ? (

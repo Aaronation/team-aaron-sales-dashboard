@@ -68,6 +68,7 @@ final class DashboardStore: ObservableObject {
     }
 
     func setGrain(_ next: String) {
+        if searchOpen { closeSearch() }
         grain = next
         evaluate("window.teamAaron && window.teamAaron.setGrain('\(next)')")
     }

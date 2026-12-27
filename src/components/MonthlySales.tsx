@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import {
   Bar,
   BarChart,
@@ -25,7 +26,6 @@ import {
   formatMonthShort,
   MONTHLY_TEAM_TARGETS,
   shortName,
-  tickLabel,
   type MonthTotal,
   type RepAchievement,
   type SellOutShare,
@@ -40,6 +40,7 @@ import {
   type StackSeries,
 } from '../lib/chartSeries'
 import { AMBER, GRID, INK, LIGHT_SLICE_FILLS, OLIVE, TAUPE, customerBarColor, customerWeekFill, sliceColorAt } from '../lib/palette'
+import { topCustomerChartLabel, wrapTopCustomerLabel } from '../lib/topCustomerLabel'
 
 function SeriesLegend({ items }: { items: { label: string; color: string }[] }) {
   return (
@@ -80,6 +81,7 @@ function DayTooltip({
 function MomTooltip({
   active,
   payload,
+  clamp = false,
 }: {
   active?: boolean
   payload?: {
@@ -91,11 +93,12 @@ function MomTooltip({
       priorAsp?: number | null
     }
   }[]
+  clamp?: boolean
 }) {
   const row = payload?.[0]?.payload
   if (!active || !row) return null
-  return (
-    <div className="chart-tip">
+  const tip = (
+    <div className={clamp ? 'chart-tip chart-tip--ios' : 'chart-tip'}>
       <p className="chart-tip__title">{row.fullName}</p>
       <p>This period · {formatMoney(row.current ?? 0)}</p>
       <p className="chart-tip__asp">This period ASP · {formatAsp(row.asp ?? null)}</p>
@@ -107,6 +110,40 @@ function MomTooltip({
       )}
     </div>
   )
+  return clamp ? <ClampChartTip>{tip}</ClampChartTip> : tip
+}
+
+/** Keep the iOS tooltip inside the card. The chart panel clips anything past its edge. */
+function ClampChartTip({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const node = ref.current
+    const wrapper = node?.closest('.recharts-tooltip-wrapper') as HTMLElement | null
+    const panel = node?.closest('.chart-panel') as HTMLElement | null
+    if (!wrapper || !panel) return
+    const clamp = () => {
+      wrapper.style.marginLeft = '0px'
+      const panelBox = panel.getBoundingClientRect()
+      const tipBox = wrapper.getBoundingClientRect()
+      const inset = 19
+      let shift = 0
+      if (tipBox.right > panelBox.right - inset) shift = panelBox.right - inset - tipBox.right
+      if (tipBox.left + shift < panelBox.left + 8) shift = panelBox.left + 8 - tipBox.left
+      wrapper.style.marginLeft = `${shift}px`
+    }
+    clamp()
+    // Recharts places the wrapper after this paint, so clamp again on the next frames.
+    let inner = 0
+    const outer = requestAnimationFrame(() => {
+      clamp()
+      inner = requestAnimationFrame(clamp)
+    })
+    return () => {
+      cancelAnimationFrame(outer)
+      cancelAnimationFrame(inner)
+    }
+  })
+  return <div ref={ref}>{children}</div>
 }
 
 function StackTooltip({
@@ -137,14 +174,30 @@ function CustomerTick({
   x = 0,
   y = 0,
   payload,
+  wrap = false,
 }: {
   x?: string | number
   y?: string | number
   payload?: { value?: string }
+  wrap?: boolean
 }) {
+  const label = payload?.value ?? ''
+  const lines = wrap ? wrapTopCustomerLabel(label, 96) : [label]
+  if (lines.length === 1) {
+    return (
+      <text x={x} y={y} dy={4} textAnchor="end" fill={TAUPE} fontSize={12}>
+        {lines[0]}
+      </text>
+    )
+  }
   return (
-    <text x={x} y={y} dy={4} textAnchor="end" fill={TAUPE} fontSize={12}>
-      {payload?.value}
+    <text x={x} y={y} textAnchor="end" fill={TAUPE} fontSize={12}>
+      <tspan x={x} dy={-2}>
+        {lines[0]}
+      </tspan>
+      <tspan x={x} dy={13}>
+        {lines[1]}
+      </tspan>
     </text>
   )
 }
@@ -189,12 +242,14 @@ function CustomerChart({
   shareLabel,
   mtdThroughLabel,
   topCustomers,
+  ios = false,
 }: {
   className: string
   customerTitle: string
   customerMom: CustomerMom | null
   shareLabel: string
   mtdThroughLabel: string | null
+  ios?: boolean
   topCustomers: {
     name: string
     fullName: string
@@ -236,9 +291,19 @@ function CustomerChart({
           <ResponsiveContainer width="100%" height={520}>
             <BarChart data={topCustomers} layout="vertical" margin={{ left: 8, right: 16 }} barGap={2}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} horizontal={false} />
-              <XAxis type="number" tick={{ fill: TAUPE }} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
-              <YAxis type="category" dataKey="name" width={196} tick={CustomerTick} />
-              <Tooltip content={<MomTooltip />} />
+              <XAxis
+                type="number"
+                tick={{ fill: TAUPE }}
+                tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`}
+                ticks={ios ? [0, 170000, 340000] : undefined}
+              />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={ios ? 104 : 196}
+                tick={(props) => <CustomerTick {...props} wrap={ios} />}
+              />
+              <Tooltip content={<MomTooltip clamp={ios} />} allowEscapeViewBox={{ x: true, y: true }} />
               {(customerMom?.weeks ?? []).map((week, index) => (
                 <Bar
                   key={week.key}
@@ -284,6 +349,7 @@ type Props = {
   salesperson: string
   teamMtdAsp: number | null
   mtdAspByRep: ReadonlyMap<string, number | null>
+  ios?: boolean
 }
 
 function formatAchieve(achieve: number | null): string {
@@ -320,6 +386,7 @@ export function MonthlySales({
   salesperson,
   teamMtdAsp,
   mtdAspByRep,
+  ios = false,
 }: Props) {
   const chartRows = calendarYearMonthSlots(months, activeMonthKey).map((month) => ({
     ...month,
@@ -347,7 +414,7 @@ export function MonthlySales({
     ? `${repLabel} top product models · ${shareLabel}`
     : `Top product models · ${shareLabel}`
   const topCustomers = (customerMom?.bars ?? []).map((customer) => ({
-    name: tickLabel(customer.name, 24),
+    name: topCustomerChartLabel(customer.name, ios, 24),
     fullName: customer.name,
     current: Math.round(customer.current),
     prior: customer.prior == null ? null : Math.round(customer.prior),
@@ -572,6 +639,7 @@ export function MonthlySales({
             shareLabel={shareLabel}
             mtdThroughLabel={mtdThroughLabel}
             topCustomers={topCustomers}
+            ios={ios}
           />
           <FollowUpList shareLabel={shareLabel} accounts={followUp} />
         </div>
@@ -583,6 +651,7 @@ export function MonthlySales({
           shareLabel={shareLabel}
           mtdThroughLabel={mtdThroughLabel}
           topCustomers={topCustomers}
+          ios={ios}
         />
       )}
 

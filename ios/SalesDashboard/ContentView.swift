@@ -13,7 +13,7 @@ struct ContentView: View {
             let railTop = railTopInset(proxy: proxy, railOnLeft: railOnLeft)
             HStack(spacing: 0) {
                 if railOnLeft {
-                    SideRail(store: store)
+                    SideRail(store: store, railOnLeft: true)
                         .padding(.top, railTop)
                         .padding(.bottom, max(proxy.safeAreaInsets.bottom, 10))
                         .frame(width: 70)
@@ -27,7 +27,7 @@ struct ContentView: View {
                 .padding(.top, contentTopInset(proxy: proxy, railOnLeft: railOnLeft, layout: layout))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if !railOnLeft {
-                    SideRail(store: store)
+                    SideRail(store: store, railOnLeft: false)
                         .padding(.top, railTop)
                         .padding(.bottom, max(proxy.safeAreaInsets.bottom, 10))
                         .frame(width: 70)
@@ -227,6 +227,10 @@ private func contentTopInset(proxy: GeometryProxy, railOnLeft: Bool, layout: Str
 
 private struct SideRail: View {
     @ObservedObject var store: DashboardStore
+    var railOnLeft: Bool
+
+    private let ink = Color(red: 0.239, green: 0.204, blue: 0.173)
+    private let olive = Color(red: 0.439, green: 0.510, blue: 0.243)
 
     var body: some View {
         VStack(spacing: 10) {
@@ -236,12 +240,11 @@ private struct SideRail: View {
                     Button(shortName(name)) { store.setSalesperson(name) }
                 }
             } label: {
-                Image(systemName: "person")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
+                railGlyph("person")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.plain)
             .accessibilityLabel("Salesperson")
+            .railOuterGap(railOnLeft: railOnLeft, gap: 16)
 
             Menu {
                 Button("Import raw data", systemImage: "square.and.arrow.down") {
@@ -266,12 +269,11 @@ private struct SideRail: View {
                     }
                 }
             } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
+                railGlyph("ellipsis")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.plain)
             .accessibilityLabel("More")
+            .railOuterGap(railOnLeft: railOnLeft, gap: 16)
 
             Spacer(minLength: 12)
 
@@ -281,20 +283,37 @@ private struct SideRail: View {
                 grainButton("year", title: "Year", icon: "chart.bar")
             }
             .padding(.vertical, 8)
-            .padding(.horizontal, 6)
+            .frame(width: 44)
             .glassEffect(.regular, in: Capsule())
+            .railOuterGap(railOnLeft: railOnLeft, gap: 18)
 
             Button {
                 store.toggleSearch()
             } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
+                railGlyph("magnifyingglass", tint: store.searchOpen ? olive : ink)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.plain)
             .accessibilityLabel("Search")
+            .railOuterGap(railOnLeft: railOnLeft, gap: 16)
         }
         .frame(width: 70)
+    }
+
+    private func railGlyph(_ systemName: String, tint: Color? = nil) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(tint ?? ink)
+            .frame(width: 40, height: 40)
+            .background {
+                Circle()
+                    .fill(Color.white.opacity(0.42))
+                    .frame(width: 40, height: 40)
+                    .glassEffect(.regular, in: Circle())
+            }
+            .clipShape(Circle())
+            .frame(width: 40, height: 40)
+            .padding(2)
+            .contentShape(Rectangle())
     }
 
     private func grainButton(_ value: String, title: String, icon: String) -> some View {
@@ -305,18 +324,25 @@ private struct SideRail: View {
                 Image(systemName: icon)
                     .font(.system(size: 16, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
             }
-            .foregroundStyle(store.grain == value ? Color(red: 0.439, green: 0.510, blue: 0.243) : Color(red: 0.239, green: 0.204, blue: 0.173))
-            .frame(width: 52, height: 48)
+            .foregroundStyle(store.grain == value ? olive : ink)
+            .frame(width: 44, height: 44)
             .background {
                 if store.grain == value {
-                    Capsule().fill(Color(red: 0.439, green: 0.510, blue: 0.243).opacity(0.18))
+                    Capsule().fill(olive.opacity(0.18))
                 }
             }
         }
         .accessibilityLabel(title)
         .accessibilityAddTraits(store.grain == value ? .isSelected : [])
+    }
+}
+
+private extension View {
+    func railOuterGap(railOnLeft: Bool, gap: CGFloat) -> some View {
+        frame(maxWidth: .infinity, alignment: railOnLeft ? .leading : .trailing)
+            .padding(railOnLeft ? .leading : .trailing, gap)
     }
 }
 

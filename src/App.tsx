@@ -41,6 +41,7 @@ import {
   uniqueCustomers,
   uniqueInvoices,
   uniqueSorted,
+  formatCompactMoney,
   reviewWindow,
   sameSalesperson,
   weekLabel,
@@ -57,6 +58,7 @@ import {
   yearStretch,
   yearCustomerLines,
   yearCustomerOptions,
+  customerMatchesQuery,
   yearMonthSeries,
   yearSummaryFor,
   yearToDateInvoiceCount,
@@ -150,6 +152,7 @@ export default function App() {
   const ios = isIosApp()
   const [iosLayout, setIosLayout] = useState<IosLayout>(() => (ios ? readIosLayout() : 'front'))
   const [searchOpen, setSearchOpen] = useState(false)
+  const [yearSearchQuery, setYearSearchQuery] = useState('')
   const [importOpen, setImportOpen] = useState(false)
   const bridgeRef = useRef({
     filters,
@@ -528,7 +531,11 @@ export default function App() {
     window.addEventListener('team-aaron-layout', onLayout)
     window.teamAaron = {
       setGrain(next) {
-        if ((REVIEW_GRAINS as readonly string[]).includes(next)) setGrain(next as ReviewGrain)
+        if ((REVIEW_GRAINS as readonly string[]).includes(next)) {
+          setGrain(next as ReviewGrain)
+          setSearchOpen(false)
+          setYearSearchQuery('')
+        }
       },
       setSalesperson(name) {
         const current = bridgeRef.current.filters
@@ -552,11 +559,13 @@ export default function App() {
       },
       openSearch() {
         setSearchOpen(true)
+        setYearSearchQuery('')
         const current = bridgeRef.current.filters
         if (current?.query) handlersRef.current.handleFilters({ ...current, query: '' })
       },
       closeSearch() {
         setSearchOpen(false)
+        setYearSearchQuery('')
         const current = bridgeRef.current.filters
         if (current) handlersRef.current.handleFilters({ ...current, query: '' })
       },
@@ -680,8 +689,14 @@ export default function App() {
     filters.salesperson === 'all' ? 'All reps' : shortName(filters.salesperson)
   const departmentChip = filters.department === 'all' ? 'All' : filters.department
   const searchQuery = filters.query.trim()
+  const yearSearch = ios && searchOpen && grain === 'year'
+  const yearSearchText = yearSearchQuery.trim()
+  const yearSearchRows =
+    yearSearch && yearSearchText && yearSummary
+      ? yearSummary.options.filter((row) => customerMatchesQuery(yearSearchText, row.name))
+      : []
   const searchRows =
-    ios && searchOpen && searchQuery
+    ios && searchOpen && grain !== 'year' && searchQuery
       ? invoiceSearchRows(filterItems(canonicalLines, filters))
       : []
 
@@ -757,17 +772,33 @@ export default function App() {
         </div>
       ) : null}
 
+      {ios && grain === 'year' && yearCustomer && !searchOpen ? (
+        <div className="ios-year-customer">
+          <p className="ios-year-customer__chip">
+            <span>CUSTOMER</span>
+            <strong>{yearCustomer}</strong>
+            <button type="button" aria-label="Clear customer" onClick={() => setYearCustomer(null)}>
+              ×
+            </button>
+          </p>
+          <p className="ios-year-customer__note">Showing one customer. Tap × to go back to team Year.</p>
+        </div>
+      ) : null}
+
       {ios && searchOpen ? (
-        <section className="ios-search" aria-label="Search results">
+        <section className="ios-search" aria-label={yearSearch ? 'Customer search' : 'Search results'}>
           <div className="ios-search__bar">
             <label className="ios-search__field">
-              <span className="visually-hidden">Search</span>
+              <span className="visually-hidden">{yearSearch ? 'Find a customer' : 'Search'}</span>
               <input
-                value={filters.query}
-                placeholder="Invoice, customer, SKU…"
+                value={yearSearch ? yearSearchQuery : filters.query}
+                placeholder={yearSearch ? 'Find a customer…' : 'Invoice, customer, SKU…'}
                 autoCapitalize="none"
                 autoCorrect="off"
-                onChange={(event) => handleFilters({ ...filters, query: event.target.value })}
+                onChange={(event) => {
+                  if (yearSearch) setYearSearchQuery(event.target.value)
+                  else handleFilters({ ...filters, query: event.target.value })
+                }}
               />
             </label>
             <button
@@ -775,14 +806,48 @@ export default function App() {
               className="ios-search__cancel"
               onClick={() => {
                 setSearchOpen(false)
-                handleFilters({ ...filters, query: '' })
+                setYearSearchQuery('')
+                if (!yearSearch) handleFilters({ ...filters, query: '' })
                 postIosMessage({ type: 'search', open: false })
               }}
             >
               Cancel
             </button>
           </div>
-          {searchQuery ? (
+          {yearSearch ? (
+            yearSearchText ? (
+              <div className="ios-search__results">
+                <h2>Customers</h2>
+                <p className="ios-search__count">
+                  {yearSearchRows.length} {yearSearchRows.length === 1 ? 'customer matches' : 'customers match'} “
+                  {yearSearchText}” · 2026 year to date. Tap a name to compare its years.
+                </p>
+                {yearSearchRows.length === 0 ? (
+                  <p className="ios-search__empty">No matching customer.</p>
+                ) : (
+                  <ul>
+                    {yearSearchRows.map((row, index) => (
+                      <li key={row.name}>
+                        <button
+                          type="button"
+                          className={index === 0 ? 'ios-search__pick is-active' : 'ios-search__pick'}
+                          onClick={() => {
+                            setYearCustomer(row.name)
+                            setSearchOpen(false)
+                            setYearSearchQuery('')
+                            postIosMessage({ type: 'search', open: false })
+                          }}
+                        >
+                          <span className="ios-search__name">{highlightCustomerMatch(row.name, yearSearchText)}</span>
+                          <span className="ios-search__amount">2026 YTD {formatCompactMoney(row.current)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : null
+          ) : searchQuery ? (
             <div className="ios-search__results">
               <h2>Search results</h2>
               <p className="ios-search__count">
@@ -854,7 +919,7 @@ export default function App() {
         disabled={importing}
         onChange={setGrain}
         accessory={
-          grain === 'year' && yearSummary ? (
+          !ios && grain === 'year' && yearSummary ? (
             <CustomerYearField
               options={yearSummary.options}
               value={yearCustomer}
@@ -865,13 +930,15 @@ export default function App() {
           ) : null
         }
         note={
-          grain === 'year'
-            ? yearCustomer
-              ? 'Showing one customer. Clear × to go back to the team Year view.'
-              : stretch
-                ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}. Pick a customer here, or click a name in Top customers, to compare that customer’s years.`
-                : 'Choose a review week to set the year-to-date cutoff.'
-            : null
+          ios
+            ? null
+            : grain === 'year'
+              ? yearCustomer
+                ? 'Showing one customer. Clear × to go back to the team Year view.'
+                : stretch
+                  ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}. Pick a customer here, or click a name in Top customers, to compare that customer’s years.`
+                  : 'Choose a review week to set the year-to-date cutoff.'
+              : null
         }
       />
 
@@ -955,6 +1022,7 @@ export default function App() {
               salesperson={filters.salesperson}
               teamMtdAsp={mtdAsp}
               mtdAspByRep={mtdByRep}
+              ios={ios}
             />
           ) : null}
 
@@ -981,6 +1049,7 @@ export default function App() {
                     : `${shortName(filters.salesperson)} top product models`
                 }
                 skuBarColor={customerBarColor(shares, filters.salesperson, ALL_REPS_SKU_BAR)}
+                ios={ios}
               />
 
               <LineTable rows={thisWeek} />
@@ -1019,5 +1088,19 @@ export default function App() {
         </p>
       </footer>
     </div>
+  )
+}
+
+function highlightCustomerMatch(name: string, query: string) {
+  const text = query.trim()
+  if (!text) return name
+  const index = name.toLowerCase().indexOf(text.toLowerCase())
+  if (index < 0) return name
+  return (
+    <>
+      {name.slice(0, index)}
+      <strong>{name.slice(index, index + text.length)}</strong>
+      {name.slice(index + text.length)}
+    </>
   )
 }

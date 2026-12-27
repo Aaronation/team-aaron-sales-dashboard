@@ -206,6 +206,18 @@ html.ios-app body {
   overflow-wrap: anywhere;
 }
 
+/* Year customer labels stay on one line, matching the approved Year search boards. */
+.shell--ios .kpis--year .kpis__label {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+}
+
+.shell--ios.shell--compact .kpis--year > div {
+  padding: 0.65rem 0.45rem;
+}
+
 .shell--ios .kpis__hint {
   font-size: 0.74rem;
 }
@@ -301,10 +313,24 @@ html.ios-app body {
   grid-template-columns: 1fr;
 }
 
-.shell--ios.shell--wide .charts,
-.shell--ios.shell--wide .monthly__grid,
+/* Inner portrait and both Split View halves stack Week and Month charts.
+   Inner sideways keeps the approved side-by-side pairs. */
+.shell--ios.shell--wide.shell--land .charts,
+.shell--ios.shell--wide.shell--land .monthly__grid,
 .shell--ios.shell--wide.shell--land .year-panels {
   grid-template-columns: 1fr 1fr;
+}
+
+.shell--ios .chart-tip--ios {
+  width: max-content;
+  min-width: 172px;
+  max-width: 220px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.shell--ios .chart-panel .recharts-tooltip-wrapper {
+  z-index: 4;
 }
 
 .shell--ios .achieve-table__amt {
@@ -433,7 +459,7 @@ html.ios-app body {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 0.9rem 1rem 0.4rem;
+  padding: 0.9rem 0.75rem 0.4rem;
 }
 
 .shell--ios .ios-search__results h2 {
@@ -480,6 +506,82 @@ html.ios-app body {
 .shell--ios .ios-search__meta,
 .shell--ios .ios-search__rep {
   margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.shell--ios .ios-search__results li:has(.ios-search__pick) {
+  display: block;
+  padding: 0;
+}
+
+.shell--ios .ios-search__pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 0.45rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0.7rem 0.4rem;
+  text-align: left;
+  font: inherit;
+  font-size: 0.92rem;
+  color: inherit;
+}
+
+.shell--ios .ios-search__pick .ios-search__name {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.shell--ios .ios-search__pick .ios-search__amount {
+  white-space: nowrap;
+  font-size: 0.86rem;
+}
+
+.shell--ios .ios-search__pick .ios-search__name strong {
+  font-weight: 700;
+}
+
+.shell--ios .ios-search__pick.is-active {
+  background: var(--amber-wash, #f3e2c4);
+  border-radius: 10px;
+}
+
+.shell--ios .ios-year-customer {
+  margin: 0 0 0.85rem;
+}
+
+.shell--ios .ios-year-customer__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.28rem 0.55rem 0.28rem 0.7rem;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: var(--amber-wash, #f3e2c4);
+  font-size: 0.82rem;
+}
+
+.shell--ios .ios-year-customer__chip span {
+  letter-spacing: 0.04em;
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
+.shell--ios .ios-year-customer__chip button {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 0.15rem;
+}
+
+.shell--ios .ios-year-customer__note {
+  margin: 0.35rem 0 0;
   color: var(--ink-soft);
   font-size: 0.82rem;
 }

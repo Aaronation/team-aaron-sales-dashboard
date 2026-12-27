@@ -11,8 +11,9 @@ import {
   YAxis,
 } from 'recharts'
 import type { NamedDelta } from '../lib/aggregates'
-import { formatMoney, formatPct, shortName, tickLabel } from '../lib/aggregates'
+import { formatMoney, formatPct, shortName } from '../lib/aggregates'
 import { GRID, INK, OLIVE, SAGE, TAUPE } from '../lib/palette'
+import { topCustomerChartLabel } from '../lib/topCustomerLabel'
 
 type Daily = { date: string; revenue: number; quantity: number }
 
@@ -41,6 +42,7 @@ type Props = {
   customerBarColor: string
   skuTitle: string
   skuBarColor: string
+  ios?: boolean
 }
 
 export function Charts({
@@ -52,6 +54,7 @@ export function Charts({
   customerBarColor,
   skuTitle,
   skuBarColor,
+  ios = false,
 }: Props) {
   const repData = bySalesperson.map((s) => ({
     name: shortName(s.name),
@@ -60,7 +63,7 @@ export function Charts({
   }))
 
   const topCust = byCustomer.slice(0, 10).map((c) => ({
-    name: tickLabel(c.name, 16),
+    name: topCustomerChartLabel(c.name, ios, 16),
     fullName: c.name,
     revenue: Math.round(c.revenue),
     delta: c.deltaPct,
