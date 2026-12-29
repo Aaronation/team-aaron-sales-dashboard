@@ -19,4 +19,10 @@ describe('Top customers chart labels', () => {
     expect(wrapTopCustomerLabel('新八佰伴', 96)).toEqual(['新八佰伴'])
     expect(wrapTopCustomerLabel('Ideal Digital', 96)).toEqual(['Ideal Digital'])
   })
+
+  it('still wraps New Vision Technology and leaves Ideal Digital whole', () => {
+    expect(wrapTopCustomerLabel('New Vision Technology', 96)).toEqual(['New Vision', 'Technology'])
+    expect(wrapTopCustomerLabel('Ideal Digital', 96)).toEqual(['Ideal Digital'])
+    expect(wrapTopCustomerLabel('Farm/Flash', 96)).toEqual(['Farm/Flash'])
+  })
 })

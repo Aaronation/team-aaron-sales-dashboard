@@ -72,6 +72,7 @@ import { deleteInvoiceLines, describeInvoiceDelete, invoiceChoices, searchInvoic
 import { invoiceSearchAmount, invoiceSearchRows } from './lib/invoiceSearch'
 import {
   iosBarSide,
+  iosCompactMonthCustomers,
   iosLayoutClass,
   isIosApp,
   postIosMessage,
@@ -1023,6 +1024,7 @@ export default function App() {
               teamMtdAsp={mtdAsp}
               mtdAspByRep={mtdByRep}
               ios={ios}
+              compactCustomerAxis={ios && iosCompactMonthCustomers(iosLayout)}
             />
           ) : null}
 

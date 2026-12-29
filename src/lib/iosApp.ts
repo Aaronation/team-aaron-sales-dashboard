@@ -71,6 +71,23 @@ export function iosBarSide(layout: IosLayout): 'left' | 'right' {
   }
 }
 
+/** Month Top customers uses the shorter name column on the front screen and both Split View halves. */
+export function iosCompactMonthCustomers(layout: IosLayout): boolean {
+  switch (layout) {
+    case 'front':
+    case 'split-left':
+    case 'split-right':
+      return true
+    case 'inner-portrait':
+    case 'inner-land':
+      return false
+    default: {
+      const neverLayout: never = layout
+      return neverLayout
+    }
+  }
+}
+
 export function readIosLayout(): IosLayout {
   const raw = document.documentElement.dataset.iosLayout
   switch (raw) {

@@ -12,7 +12,7 @@ export function topCustomerChartLabel(name: string, ios: boolean, max: number): 
   return shown
 }
 
-/** Wrap a 104 pt iOS name column. New Vision Technology stays two lines. */
+/** Wrap an iOS name column. New Vision Technology stays two lines. */
 export function wrapTopCustomerLabel(label: string, widthPt: number): string[] {
   if (labelWidth(label) <= widthPt) return [label]
   const space = label.lastIndexOf(' ')

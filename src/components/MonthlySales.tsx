@@ -243,6 +243,7 @@ function CustomerChart({
   mtdThroughLabel,
   topCustomers,
   ios = false,
+  compactAxis = false,
 }: {
   className: string
   customerTitle: string
@@ -250,6 +251,7 @@ function CustomerChart({
   shareLabel: string
   mtdThroughLabel: string | null
   ios?: boolean
+  compactAxis?: boolean
   topCustomers: {
     name: string
     fullName: string
@@ -300,7 +302,7 @@ function CustomerChart({
               <YAxis
                 type="category"
                 dataKey="name"
-                width={ios ? 104 : 196}
+                width={ios ? (compactAxis ? 80 : 104) : 196}
                 tick={(props) => <CustomerTick {...props} wrap={ios} />}
               />
               <Tooltip content={<MomTooltip clamp={ios} />} allowEscapeViewBox={{ x: true, y: true }} />
@@ -350,6 +352,7 @@ type Props = {
   teamMtdAsp: number | null
   mtdAspByRep: ReadonlyMap<string, number | null>
   ios?: boolean
+  compactCustomerAxis?: boolean
 }
 
 function formatAchieve(achieve: number | null): string {
@@ -387,6 +390,7 @@ export function MonthlySales({
   teamMtdAsp,
   mtdAspByRep,
   ios = false,
+  compactCustomerAxis = false,
 }: Props) {
   const chartRows = calendarYearMonthSlots(months, activeMonthKey).map((month) => ({
     ...month,
@@ -640,6 +644,7 @@ export function MonthlySales({
             mtdThroughLabel={mtdThroughLabel}
             topCustomers={topCustomers}
             ios={ios}
+            compactAxis={compactCustomerAxis}
           />
           <FollowUpList shareLabel={shareLabel} accounts={followUp} />
         </div>
@@ -652,6 +657,7 @@ export function MonthlySales({
           mtdThroughLabel={mtdThroughLabel}
           topCustomers={topCustomers}
           ios={ios}
+          compactAxis={compactCustomerAxis}
         />
       )}
 

@@ -15,7 +15,7 @@ struct ContentView: View {
                 if railOnLeft {
                     SideRail(store: store, railOnLeft: true)
                         .padding(.top, railTop)
-                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 10))
+                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 10) + 18)
                         .frame(width: 70)
                 }
                 ZStack {
@@ -29,7 +29,7 @@ struct ContentView: View {
                 if !railOnLeft {
                     SideRail(store: store, railOnLeft: false)
                         .padding(.top, railTop)
-                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 10))
+                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 10) + 18)
                         .frame(width: 70)
                 }
             }
@@ -231,6 +231,13 @@ private struct SideRail: View {
 
     private let ink = Color(red: 0.239, green: 0.204, blue: 0.173)
     private let olive = Color(red: 0.439, green: 0.510, blue: 0.243)
+    /// Visible circle and capsule match Aaron's camera cutout.
+    private let visualSize: CGFloat = 37
+    private let tapSize: CGFloat = 44
+    /// Camera center is 48.64 pt from the outer edge on the 466 pt front screen.
+    private let centerFromOuterEdge: CGFloat = 48.64
+    private var tapOuterGap: CGFloat { centerFromOuterEdge - tapSize / 2 }
+    private var visualInset: CGFloat { (tapSize - visualSize) / 2 }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -243,12 +250,12 @@ private struct SideRail: View {
                 railMark("person")
             }
             .buttonStyle(.plain)
-            .frame(width: 40, height: 40)
+            .frame(width: visualSize, height: visualSize)
             .clipShape(Circle())
-            .padding(2)
+            .padding(visualInset)
             .contentShape(Rectangle())
             .accessibilityLabel("Salesperson")
-            .railOuterGap(railOnLeft: railOnLeft, gap: 16)
+            .railOuterGap(railOnLeft: railOnLeft, gap: tapOuterGap)
 
             Menu {
                 Button("Import raw data", systemImage: "square.and.arrow.down") {
@@ -276,12 +283,12 @@ private struct SideRail: View {
                 railMark("ellipsis")
             }
             .buttonStyle(.plain)
-            .frame(width: 40, height: 40)
+            .frame(width: visualSize, height: visualSize)
             .clipShape(Circle())
-            .padding(2)
+            .padding(visualInset)
             .contentShape(Rectangle())
             .accessibilityLabel("More")
-            .railOuterGap(railOnLeft: railOnLeft, gap: 16)
+            .railOuterGap(railOnLeft: railOnLeft, gap: tapOuterGap)
 
             Spacer(minLength: 12)
 
@@ -291,9 +298,10 @@ private struct SideRail: View {
                 grainButton("year", title: "Year", icon: "chart.bar")
             }
             .padding(.vertical, 8)
-            .frame(width: 44)
+            .frame(width: visualSize)
             .glassEffect(.regular, in: Capsule())
-            .railOuterGap(railOnLeft: railOnLeft, gap: 18)
+            .frame(width: tapSize)
+            .railOuterGap(railOnLeft: railOnLeft, gap: tapOuterGap)
 
             Button {
                 store.toggleSearch()
@@ -302,14 +310,14 @@ private struct SideRail: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Search")
-            .railOuterGap(railOnLeft: railOnLeft, gap: 16)
+            .railOuterGap(railOnLeft: railOnLeft, gap: tapOuterGap)
         }
         .frame(width: 70)
     }
 
     private func railGlyph(_ systemName: String, tint: Color? = nil) -> some View {
         railMark(systemName, tint: tint)
-            .padding(2)
+            .padding(visualInset)
             .contentShape(Rectangle())
     }
 
@@ -317,15 +325,15 @@ private struct SideRail: View {
         Image(systemName: systemName)
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(tint ?? ink)
-            .frame(width: 40, height: 40)
+            .frame(width: visualSize, height: visualSize)
             .background {
                 Circle()
                     .fill(Color.white.opacity(0.42))
-                    .frame(width: 40, height: 40)
+                    .frame(width: visualSize, height: visualSize)
                     .glassEffect(.regular, in: Circle())
             }
             .clipShape(Circle())
-            .frame(width: 40, height: 40)
+            .frame(width: visualSize, height: visualSize)
     }
 
     private func grainButton(_ value: String, title: String, icon: String) -> some View {
@@ -339,7 +347,7 @@ private struct SideRail: View {
                     .font(.system(size: 9, weight: .semibold))
             }
             .foregroundStyle(store.grain == value ? olive : ink)
-            .frame(width: 44, height: 44)
+            .frame(width: visualSize, height: 44)
             .background {
                 if store.grain == value {
                     Capsule().fill(olive.opacity(0.18))

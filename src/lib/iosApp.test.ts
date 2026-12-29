@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { iosBarSide, iosLayoutClass } from './iosApp'
+import { iosBarSide, iosCompactMonthCustomers, iosLayoutClass } from './iosApp'
 
 describe('iOS Duo layout classes', () => {
   it('uses the compact front layout on the outer screen and both Split View halves', () => {
@@ -14,5 +14,13 @@ describe('iOS Duo layout classes', () => {
     expect(iosBarSide('split-left')).toBe('left')
     expect(iosBarSide('split-right')).toBe('right')
     expect(iosBarSide('front')).toBe('right')
+  })
+
+  it('shortens the Month Top customers name column on the front screen and both Split View halves', () => {
+    expect(iosCompactMonthCustomers('front')).toBe(true)
+    expect(iosCompactMonthCustomers('split-left')).toBe(true)
+    expect(iosCompactMonthCustomers('split-right')).toBe(true)
+    expect(iosCompactMonthCustomers('inner-portrait')).toBe(false)
+    expect(iosCompactMonthCustomers('inner-land')).toBe(false)
   })
 })
