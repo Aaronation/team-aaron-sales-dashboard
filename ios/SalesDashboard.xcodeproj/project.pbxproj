@@ -318,7 +318,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "hk.momax.team-aaron-sales-dashboard.ios";
-				PRODUCT_NAME = "Sales Dashboard";
+				PRODUCT_NAME = Dash;
 				SDKROOT = iphoneos;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -341,7 +341,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "hk.momax.team-aaron-sales-dashboard.ios";
-				PRODUCT_NAME = "Sales Dashboard";
+				PRODUCT_NAME = Dash;
 				SDKROOT = iphoneos;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = 1;
