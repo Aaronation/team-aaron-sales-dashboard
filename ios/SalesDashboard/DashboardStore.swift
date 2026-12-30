@@ -15,6 +15,7 @@ struct InvoiceChoice: Identifiable, Decodable {
     let date: String?
     let customer: String?
     let salesperson: String?
+    let salespersonLabel: String?
     let lines: Int
     let quantity: Double?
     let totalAmount: Double
@@ -29,6 +30,7 @@ struct DashboardSnapshot: Decodable {
     let weekKey: String
     let weeks: [String]?
     let salespeople: [String]
+    let salespersonLabels: [String: String]
     let departments: [String]
 }
 
@@ -38,6 +40,7 @@ final class DashboardStore: ObservableObject {
     @Published var salesperson = "all"
     @Published var department = "all"
     @Published var salespeople: [String] = []
+    @Published var salespersonLabels: [String: String] = [:]
     @Published var departments: [String] = []
     @Published var layout = "front"
     @Published var searchOpen = false
@@ -58,6 +61,7 @@ final class DashboardStore: ObservableObject {
         salesperson = snapshot.salesperson
         department = snapshot.department
         salespeople = snapshot.salespeople
+        salespersonLabels = snapshot.salespersonLabels
         departments = snapshot.departments
         weekKey = snapshot.weekKey
         if let weeks = snapshot.weeks {
@@ -79,6 +83,10 @@ final class DashboardStore: ObservableObject {
         if searchOpen { closeSearch() }
         grain = next
         evaluate("window.teamAaron && window.teamAaron.setGrain('\(next)')")
+    }
+
+    func salespersonLabel(_ name: String) -> String {
+        salespersonLabels[name] ?? name
     }
 
     func setSalesperson(_ name: String) {

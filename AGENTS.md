@@ -23,3 +23,4 @@ Phase 1 is the weekly manager review (week picker, same calendar dates last mont
 | Compact amounts from `formatCompactMoney` always use the nearest thousand with `k`, including amounts of $1,500,000 and above (`$1,500k`). | `src/lib/compactMoney.test.ts` and `src/lib/yearView.test.ts` |
 | Invoice search rows use the same one-row-per-invoice grouping as Delete invoice, including the short customer labels from `canonicalizeCustomers`. | `invoiceSearchRows` maps `invoiceChoices`. `src/lib/invoiceSearch.test.ts` |
 | Delete invoice confirmation wording lives in `invoiceDeleteConfirmation`. The iPhone Find invoice sheet shows that copy from `invoiceDeleteMatches`. | `src/lib/invoiceDeleteCopy.test.ts` and `src/lib/deleteInvoice.test.ts` |
+| Salesperson short names live in `shortName`. The iPhone Salesperson menu and Find invoice sheet show those labels from the dashboard payload. | `src/lib/salespersonShortName.test.ts` |

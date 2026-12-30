@@ -8,9 +8,10 @@ import {
   invoiceChoices,
   invoiceDeleteConfirmation,
   invoiceDeleteMatches,
+  nativeDeleteInvoiceMatches,
   searchInvoiceChoices,
 } from './deleteInvoice'
-import { isoWeekKey } from './aggregates'
+import { isoWeekKey, shortName } from './aggregates'
 import type { Filters, LineItem, SalesPayload } from './types'
 import {
   loadDashboard,
@@ -233,5 +234,20 @@ describe('delete invoice', () => {
     const matches = invoiceDeleteMatches(items, 'SI26100418')
     expect(matches).toHaveLength(1)
     expect(matches[0]?.confirmation).toEqual(invoiceDeleteConfirmation(matches[0]!))
+    expect(matches[0]?.salespersonLabel).toBe(shortName('Aaron Chang'))
+  })
+
+  it('labels native Find invoice matches with the dashboard salesperson short name', () => {
+    const items = [
+      line('SI26100418', { totalAmount: 138, salesperson: 'Kenny Ma' }),
+      line('JOIN-1', { totalAmount: 40, salesperson: 'Aaron Chang' }),
+      line('JOIN-1', { totalAmount: 60, salesperson: 'Kenny Ma' }),
+    ]
+    const kenny = nativeDeleteInvoiceMatches(items, 'SI26100418')[0]
+    expect(kenny?.salespersonLabel).toBe(shortName('Kenny Ma'))
+    const joined = nativeDeleteInvoiceMatches(items, 'JOIN-1')[0]
+    expect(joined?.salesperson).toBe('Aaron Chang, Kenny Ma')
+    expect(joined?.salespersonLabel).toBe(shortName('Aaron Chang, Kenny Ma'))
+    expect(invoiceDeleteMatches(items, 'SI26100418')[0]?.salespersonLabel).toBe(shortName('Kenny Ma'))
   })
 })
