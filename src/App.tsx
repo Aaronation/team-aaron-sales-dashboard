@@ -604,6 +604,9 @@ export default function App() {
           weekKey: current.filters?.weekKey ?? '',
           weeks: current.weeks,
           salespeople: current.salespeople,
+          salespersonLabels: Object.fromEntries(
+            current.salespeople.map((name) => [name, shortName(name)]),
+          ),
           departments: current.departments,
         })
       },

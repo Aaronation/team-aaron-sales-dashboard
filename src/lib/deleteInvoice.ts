@@ -1,4 +1,4 @@
-import { displayCustomer } from './aggregates'
+import { displayCustomer, shortName } from './aggregates'
 import { canonicalizeCustomers, customerMatchKey, preferredCustomerName } from './partnerAliases'
 import type { LineItem } from './types'
 
@@ -168,6 +168,7 @@ export type InvoiceDeleteConfirmation = {
 
 export type InvoiceDeleteMatch = InvoiceChoice & {
   confirmation: InvoiceDeleteConfirmation
+  salespersonLabel: string | null
 }
 
 export function invoiceDeleteConfirmation(choice: InvoiceChoice): InvoiceDeleteConfirmation {
@@ -180,9 +181,20 @@ export function invoiceDeleteConfirmation(choice: InvoiceChoice): InvoiceDeleteC
   }
 }
 
+export type NativeInvoiceChoice = InvoiceChoice & {
+  salespersonLabel: string | null
+}
+
+export function nativeDeleteInvoiceMatches(items: LineItem[], query: string): NativeInvoiceChoice[] {
+  return searchInvoiceChoices(invoiceChoices(items), query).map((choice) => ({
+    ...choice,
+    salespersonLabel: choice.salesperson ? shortName(choice.salesperson) : null,
+  }))
+}
+
 /** Native Find invoice uses these matches, including the confirmation copy. */
 export function invoiceDeleteMatches(items: LineItem[], query: string): InvoiceDeleteMatch[] {
-  return searchInvoiceChoices(invoiceChoices(items), query).map((choice) => ({
+  return nativeDeleteInvoiceMatches(items, query).map((choice) => ({
     ...choice,
     confirmation: invoiceDeleteConfirmation(choice),
   }))

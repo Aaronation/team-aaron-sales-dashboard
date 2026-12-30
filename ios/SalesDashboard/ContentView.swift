@@ -244,7 +244,7 @@ private struct SideRail: View {
             Menu {
                 Button("All reps") { store.setSalesperson("all") }
                 ForEach(store.salespeople, id: \.self) { name in
-                    Button(shortName(name)) { store.setSalesperson(name) }
+                    Button(store.salespersonLabel(name)) { store.setSalesperson(name) }
                 }
             } label: {
                 railMark("person")
@@ -477,12 +477,8 @@ private struct FindInvoiceSheet: View {
     private func meta(_ choice: InvoiceChoice) -> String {
         let amount = "HK$" + choice.totalAmount.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en_HK")))
         let lines = "\(choice.lines) \(choice.lines == 1 ? "line" : "lines")"
-        return [choice.date, choice.customer, choice.salesperson.map(shortName), lines, amount]
+        return [choice.date, choice.customer, choice.salespersonLabel, lines, amount]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
-}
-
-private func shortName(_ full: String) -> String {
-    full.split(separator: " ").first.map(String.init) ?? full
 }
