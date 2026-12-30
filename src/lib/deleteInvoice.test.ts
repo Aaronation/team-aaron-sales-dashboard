@@ -7,6 +7,7 @@ import {
   describeInvoiceDelete,
   invoiceChoices,
   invoiceDeleteConfirmation,
+  invoiceDeleteMatches,
   searchInvoiceChoices,
 } from './deleteInvoice'
 import { isoWeekKey } from './aggregates'
@@ -222,5 +223,15 @@ describe('delete invoice', () => {
       confirmLabel: 'Delete this invoice',
       cancelLabel: 'Cancel',
     })
+  })
+
+  it('sends that confirmation with each native Find invoice match', () => {
+    const items = [
+      line('SI26100418', { totalAmount: 138, sku: 'IP157D' }),
+      line('SI26100418', { totalAmount: 138, sku: 'IP157D' }),
+    ]
+    const matches = invoiceDeleteMatches(items, 'SI26100418')
+    expect(matches).toHaveLength(1)
+    expect(matches[0]?.confirmation).toEqual(invoiceDeleteConfirmation(matches[0]!))
   })
 })

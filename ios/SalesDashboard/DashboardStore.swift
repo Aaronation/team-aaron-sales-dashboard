@@ -2,6 +2,13 @@ import Combine
 import Foundation
 import WebKit
 
+struct InvoiceDeleteConfirmation: Decodable {
+    let title: String
+    let body: String
+    let confirmLabel: String
+    let cancelLabel: String
+}
+
 struct InvoiceChoice: Identifiable, Decodable {
     var id: String { invoice }
     let invoice: String
@@ -11,6 +18,7 @@ struct InvoiceChoice: Identifiable, Decodable {
     let lines: Int
     let quantity: Double?
     let totalAmount: Double
+    let confirmation: InvoiceDeleteConfirmation
 }
 
 struct DashboardSnapshot: Decodable {

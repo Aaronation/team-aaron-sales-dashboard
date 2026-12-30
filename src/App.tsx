@@ -68,7 +68,7 @@ import { forecastScopeNote, reviewTarget, workingDayForecast } from './lib/forec
 import { mtdWorkingDays } from './lib/hkHolidays'
 import { initialFilters, reconcileFilters } from './lib/filters'
 import { ALL_REPS_SKU_BAR, customerBarColor } from './lib/palette'
-import { deleteInvoiceLines, describeInvoiceDelete, invoiceChoices, searchInvoiceChoices } from './lib/deleteInvoice'
+import { deleteInvoiceLines, describeInvoiceDelete, invoiceDeleteMatches } from './lib/deleteInvoice'
 import { invoiceSearchAmount, invoiceSearchRows } from './lib/invoiceSearch'
 import {
   iosBarSide,
@@ -581,7 +581,7 @@ export default function App() {
       },
       searchInvoices(query) {
         const items = bridgeRef.current.payload?.lineItems ?? []
-        return JSON.stringify(searchInvoiceChoices(invoiceChoices(items), query))
+        return JSON.stringify(invoiceDeleteMatches(items, query))
       },
       searchDashboard(query) {
         const current = bridgeRef.current
