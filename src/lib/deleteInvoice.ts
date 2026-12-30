@@ -159,12 +159,18 @@ export function applyConfirmedInvoiceDelete(
   return deleteInvoiceLines(items, invoice)
 }
 
-export function invoiceDeleteConfirmation(choice: InvoiceChoice): {
+export type InvoiceDeleteConfirmation = {
   title: string
   body: string
   confirmLabel: string
   cancelLabel: string
-} {
+}
+
+export type InvoiceDeleteMatch = InvoiceChoice & {
+  confirmation: InvoiceDeleteConfirmation
+}
+
+export function invoiceDeleteConfirmation(choice: InvoiceChoice): InvoiceDeleteConfirmation {
   const lineWord = choice.lines === 1 ? 'line' : 'lines'
   return {
     title: `Delete invoice ${choice.invoice}?`,
@@ -172,6 +178,14 @@ export function invoiceDeleteConfirmation(choice: InvoiceChoice): {
     confirmLabel: 'Delete this invoice',
     cancelLabel: 'Cancel',
   }
+}
+
+/** Native Find invoice uses these matches, including the confirmation copy. */
+export function invoiceDeleteMatches(items: LineItem[], query: string): InvoiceDeleteMatch[] {
+  return searchInvoiceChoices(invoiceChoices(items), query).map((choice) => ({
+    ...choice,
+    confirmation: invoiceDeleteConfirmation(choice),
+  }))
 }
 
 export function describeInvoiceDelete(invoice: string, removed: number, remaining: number): string {

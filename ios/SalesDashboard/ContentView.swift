@@ -455,21 +455,21 @@ private struct FindInvoiceSheet: View {
         .padding(.horizontal, 10)
         .padding(.top, headerClearance)
         .padding(.bottom, 8)
-        .alert("Delete invoice \(store.pendingDelete?.invoice ?? "")?", isPresented: Binding(
+        .alert(store.pendingDelete?.confirmation.title ?? "", isPresented: Binding(
             get: { store.pendingDelete != nil },
             set: { if !$0 { store.pendingDelete = nil } }
         )) {
-            Button("Delete this invoice", role: .destructive) {
+            Button(store.pendingDelete?.confirmation.confirmLabel ?? "", role: .destructive) {
                 if let invoice = store.pendingDelete?.invoice {
                     store.deleteInvoice(invoice)
                 }
             }
-            Button("Cancel", role: .cancel) {
+            Button(store.pendingDelete?.confirmation.cancelLabel ?? "", role: .cancel) {
                 store.pendingDelete = nil
             }
         } message: {
             if let choice = store.pendingDelete {
-                Text("This removes every line of that invoice from the working set (\(choice.lines) \(choice.lines == 1 ? "line" : "lines")). Other invoices stay. Reset to seed restores the bundled file, including invoices deleted from it.")
+                Text(choice.confirmation.body)
             }
         }
     }
