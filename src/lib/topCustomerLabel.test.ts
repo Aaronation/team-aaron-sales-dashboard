@@ -2,16 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { topCustomerChartLabel, wrapTopCustomerLabel } from './topCustomerLabel'
 
 describe('Top customers chart labels', () => {
-  it('shortens only 新八佰伴投資管理 on the iOS chart', () => {
+  it('shows the shared named display shorts on the iOS chart', () => {
     expect(topCustomerChartLabel('新八佰伴投資管理有限公司', true, 24)).toBe('新八佰伴')
     expect(topCustomerChartLabel('新八佰伴投資管理', true, 24)).toBe('新八佰伴')
     expect(topCustomerChartLabel('New Vision Technology Ltd', true, 24)).toBe('New Vision Technology')
     expect(topCustomerChartLabel('Vision', true, 24)).toBe('Vision')
   })
 
-  it('leaves the web and Mac chart label unchanged', () => {
-    expect(topCustomerChartLabel('新八佰伴投資管理有限公司', false, 24)).toBe('新八佰伴投資管理')
+  it('shows the same named display shorts on the web and Mac chart', () => {
+    expect(topCustomerChartLabel('新八佰伴投資管理有限公司', false, 24)).toBe('新八佰伴')
+    expect(topCustomerChartLabel('新八佰伴投資管理', false, 24)).toBe('新八佰伴')
     expect(topCustomerChartLabel('New Vision Technology Ltd', false, 24)).toBe('New Vision Technology')
+    expect(topCustomerChartLabel('China Duty Free International Limited', false, 24)).toBe('CDF')
+    expect(topCustomerChartLabel('China Duty Free International', true, 24)).toBe('CDF')
   })
 
   it('wraps New Vision Technology inside a 104 pt column', () => {

@@ -41,6 +41,7 @@ import {
   uniqueCustomers,
   uniqueInvoices,
   uniqueSorted,
+  displayCustomer,
   formatCompactMoney,
   reviewWindow,
   sameSalesperson,
@@ -780,7 +781,7 @@ export default function App() {
         <div className="ios-year-customer">
           <p className="ios-year-customer__chip">
             <span>CUSTOMER</span>
-            <strong>{yearCustomer}</strong>
+            <strong>{displayCustomer(yearCustomer)}</strong>
             <button type="button" aria-label="Clear customer" onClick={() => setYearCustomer(null)}>
               ×
             </button>
@@ -842,7 +843,9 @@ export default function App() {
                             postIosMessage({ type: 'search', open: false })
                           }}
                         >
-                          <span className="ios-search__name">{highlightCustomerMatch(row.name, yearSearchText)}</span>
+                          <span className="ios-search__name">
+                            {highlightCustomerMatch(displayCustomer(row.name), yearSearchText)}
+                          </span>
                           <span className="ios-search__amount">2026 YTD {formatCompactMoney(row.current)}</span>
                         </button>
                       </li>

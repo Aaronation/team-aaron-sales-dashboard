@@ -6,6 +6,7 @@ export type InvoiceChoice = {
   invoice: string
   date: string | null
   customer: string | null
+  storedCustomer: string | null
   salesperson: string | null
   lines: number
   quantity: number
@@ -44,7 +45,12 @@ export function invoiceChoices(items: LineItem[]): InvoiceChoice[] {
   const canonical = canonicalizeCustomers(items)
   const map = new Map<
     string,
-    InvoiceChoice & { dates: Set<string>; customers: Set<string>; reps: Set<string> }
+    InvoiceChoice & {
+      dates: Set<string>
+      customers: Set<string>
+      storedCustomers: Set<string>
+      reps: Set<string>
+    }
   >()
   for (const row of canonical) {
     const invoice = invoiceNumber(row)
@@ -55,12 +61,14 @@ export function invoiceChoices(items: LineItem[]): InvoiceChoice[] {
         invoice,
         date: row.date,
         customer: shownCustomer(row.customer),
+        storedCustomer: row.customer,
         salesperson: row.salesperson,
         lines: 0,
         quantity: 0,
         totalAmount: 0,
         dates: new Set(),
         customers: new Set(),
+        storedCustomers: new Set(),
         reps: new Set(),
       }
       map.set(invoice, cur)
@@ -71,6 +79,7 @@ export function invoiceChoices(items: LineItem[]): InvoiceChoice[] {
     if (row.date) cur.dates.add(row.date)
     const customer = shownCustomer(row.customer)
     if (customer) cur.customers.add(customer)
+    if (row.customer) cur.storedCustomers.add(row.customer)
     if (row.salesperson) cur.reps.add(row.salesperson)
   }
   return [...map.values()]
@@ -78,6 +87,7 @@ export function invoiceChoices(items: LineItem[]): InvoiceChoice[] {
       invoice: cur.invoice,
       date: [...cur.dates].sort()[0] ?? cur.date,
       customer: joined(cur.customers),
+      storedCustomer: joined(cur.storedCustomers),
       salesperson: joined(cur.reps),
       lines: cur.lines,
       quantity: cur.quantity,
@@ -117,7 +127,8 @@ function matchesInvoiceChoice(choice: InvoiceChoice, query: string): boolean {
   if (choice.date?.includes(text)) return true
   if (choice.salesperson?.toLowerCase().includes(lower)) return true
   if (choice.customer?.toLowerCase().includes(lower)) return true
-  return matchesCustomer(text, choice.customer)
+  if (choice.storedCustomer?.toLowerCase().includes(lower)) return true
+  return matchesCustomer(text, choice.storedCustomer ?? choice.customer)
 }
 
 /** Empty query shows no invoices. The user types to find one, then picks it. */
