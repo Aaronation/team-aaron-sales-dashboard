@@ -14,6 +14,7 @@ import {
   currentSalespeople,
   dailyTrend,
   filterIgnoringWeek,
+  filterItems,
   asp,
   selectReviewLines,
   formatMonthLabel,
@@ -40,6 +41,7 @@ import {
   uniqueCustomers,
   uniqueInvoices,
   uniqueSorted,
+  formatCompactMoney,
   reviewWindow,
   sameSalesperson,
   weekLabel,
@@ -50,21 +52,33 @@ import { alignCoweasyDepartment } from './lib/coweasy'
 import {
   coweasySourceNote,
   initialReviewGrain,
+  REVIEW_GRAINS,
+  type ReviewGrain,
   yearIsInFile,
   yearStretch,
   yearCustomerLines,
   yearCustomerOptions,
+  customerMatchesQuery,
   yearMonthSeries,
   yearSummaryFor,
   yearToDateInvoiceCount,
   yearTotals,
-  type ReviewGrain,
 } from './lib/yearView'
 import { forecastScopeNote, reviewTarget, workingDayForecast } from './lib/forecast'
 import { mtdWorkingDays } from './lib/hkHolidays'
 import { initialFilters, reconcileFilters } from './lib/filters'
 import { ALL_REPS_SKU_BAR, customerBarColor } from './lib/palette'
-import { deleteInvoiceLines, describeInvoiceDelete } from './lib/deleteInvoice'
+import { deleteInvoiceLines, describeInvoiceDelete, invoiceDeleteMatches } from './lib/deleteInvoice'
+import { invoiceSearchAmount, invoiceSearchRows } from './lib/invoiceSearch'
+import {
+  iosBarSide,
+  iosCompactMonthCustomers,
+  iosLayoutClass,
+  isIosApp,
+  postIosMessage,
+  readIosLayout,
+  type IosLayout,
+} from './lib/iosApp'
 import { mergeImportedItems, type ImportMode } from './lib/ingest'
 import { canonicalizeCustomers } from './lib/partnerAliases'
 import { readImportFile, type LoadedImport } from './lib/readImportFile'
@@ -136,6 +150,20 @@ export default function App() {
   const [saved, setSaved] = useState(false)
   const importingRef = useRef(false)
   const persistedRef = useRef(false)
+  const ios = isIosApp()
+  const [iosLayout, setIosLayout] = useState<IosLayout>(() => (ios ? readIosLayout() : 'front'))
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [yearSearchQuery, setYearSearchQuery] = useState('')
+  const [importOpen, setImportOpen] = useState(false)
+  const bridgeRef = useRef({
+    filters,
+    payload,
+    canonicalLines: [] as LineItem[],
+    grain,
+    salespeople: [] as string[],
+    departments: [] as string[],
+    weeks: [] as string[],
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -201,6 +229,19 @@ export default function App() {
     return { from, to }
   }, [canonicalLines])
   const invoiceCount = useMemo(() => uniqueInvoices(canonicalLines), [canonicalLines])
+
+  useEffect(() => {
+    bridgeRef.current = {
+      filters,
+      payload,
+      canonicalLines,
+      grain,
+      salespeople,
+      departments,
+      weeks,
+    }
+  }, [canonicalLines, departments, filters, grain, payload, salespeople, weeks])
+
   const todayIso = hongKongToday()
   const reviewMonth = filters ? resolveReviewMonth(filters.weekKey, todayIso, monthPin) : null
   const reviewMonths = filters ? straddlingWeekMonths(filters.weekKey) : null
@@ -231,6 +272,18 @@ export default function App() {
   const priorPeriod = slice?.priorPeriod ?? NO_LINES
   const mtd = slice?.mtd ?? NO_LINES
   const monthScoped = slice?.monthScoped ?? NO_LINES
+  const priorMtdRevenue = useMemo(() => {
+    if (!throughDate || !filters) return 0
+    const priorThrough = samePeriodLastMonth({ start: throughDate, end: throughDate }).end
+    const priorMonth = monthKeyFromDate(priorThrough)
+    if (!priorMonth) return 0
+    return sumRevenue(
+      filterIgnoringWeek(canonicalLines, filters).filter((row) => {
+        if (!row.date) return false
+        return monthKeyFromDate(row.date) === priorMonth && row.date <= priorThrough
+      }),
+    )
+  }, [canonicalLines, filters, throughDate])
 
   const bySp = useMemo(
     () => (showWeekDetail ? groupByWithPrior(thisWeek, priorPeriod, (r) => r.salesperson) : []),
@@ -464,6 +517,132 @@ export default function App() {
     }
   }
 
+  const handlersRef = useRef({ handleFilters, handleReset, handleDeleteInvoice })
+  useEffect(() => {
+    handlersRef.current = { handleFilters, handleReset, handleDeleteInvoice }
+  })
+
+  useEffect(() => {
+    if (!ios) return
+    document.documentElement.classList.add('ios-app')
+    function onLayout(event: Event) {
+      const detail = (event as CustomEvent<{ layout?: IosLayout }>).detail
+      if (detail?.layout) setIosLayout(detail.layout)
+    }
+    window.addEventListener('team-aaron-layout', onLayout)
+    window.teamAaron = {
+      setGrain(next) {
+        if ((REVIEW_GRAINS as readonly string[]).includes(next)) {
+          setGrain(next as ReviewGrain)
+          setSearchOpen(false)
+          setYearSearchQuery('')
+        }
+      },
+      setSalesperson(name) {
+        const current = bridgeRef.current.filters
+        if (!current) return
+        handlersRef.current.handleFilters({ ...current, salesperson: name })
+      },
+      setDepartment(name) {
+        const current = bridgeRef.current.filters
+        if (!current) return
+        handlersRef.current.handleFilters({ ...current, department: name })
+      },
+      setQuery(query) {
+        const current = bridgeRef.current.filters
+        if (!current) return
+        handlersRef.current.handleFilters({ ...current, query })
+      },
+      setWeek(weekKey) {
+        const current = bridgeRef.current.filters
+        if (!current) return
+        handlersRef.current.handleFilters({ ...current, weekKey })
+      },
+      openSearch() {
+        setSearchOpen(true)
+        setYearSearchQuery('')
+        const current = bridgeRef.current.filters
+        if (current?.query) handlersRef.current.handleFilters({ ...current, query: '' })
+      },
+      closeSearch() {
+        setSearchOpen(false)
+        setYearSearchQuery('')
+        const current = bridgeRef.current.filters
+        if (current) handlersRef.current.handleFilters({ ...current, query: '' })
+      },
+      openImport() {
+        setImportOpen(true)
+      },
+      closeImport() {
+        setImportOpen(false)
+      },
+      resetToSeed() {
+        void handlersRef.current.handleReset()
+      },
+      searchInvoices(query) {
+        const items = bridgeRef.current.payload?.lineItems ?? []
+        return JSON.stringify(invoiceDeleteMatches(items, query))
+      },
+      searchDashboard(query) {
+        const current = bridgeRef.current
+        if (!current.filters) return '[]'
+        const next = { ...current.filters, query }
+        handlersRef.current.handleFilters(next)
+        const lines = filterItems(current.canonicalLines, next)
+        return JSON.stringify(invoiceSearchRows(lines))
+      },
+      deleteInvoice(invoice) {
+        void handlersRef.current.handleDeleteInvoice(invoice)
+      },
+      snapshot() {
+        const current = bridgeRef.current
+        return JSON.stringify({
+          grain: current.grain,
+          salesperson: current.filters?.salesperson ?? 'all',
+          department: current.filters?.department ?? 'all',
+          query: current.filters?.query ?? '',
+          weekKey: current.filters?.weekKey ?? '',
+          weeks: current.weeks,
+          salespeople: current.salespeople,
+          salespersonLabels: Object.fromEntries(
+            current.salespeople.map((name) => [name, shortName(name)]),
+          ),
+          departments: current.departments,
+        })
+      },
+    }
+    postIosMessage({ type: 'ready' })
+    return () => {
+      window.removeEventListener('team-aaron-layout', onLayout)
+    }
+  }, [ios])
+
+  useEffect(() => {
+    if (!ios || !filters) return
+    postIosMessage({
+      type: 'state',
+      grain,
+      salesperson: filters.salesperson,
+      department: filters.department,
+      query: filters.query,
+      weekKey: filters.weekKey,
+      weeks,
+      salespeople,
+      departments,
+    })
+  }, [departments, filters, grain, ios, salespeople, weeks])
+
+  useEffect(() => {
+    if (!ios || !importNote) return
+    const timer = window.setTimeout(() => setImportNote(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [importNote, ios])
+
+  useEffect(() => {
+    if (!ios || !searchOpen) return
+    window.scrollTo(0, 0)
+  }, [ios, searchOpen])
+
   if (error) {
     return (
       <div className="shell shell--error">
@@ -510,8 +689,37 @@ export default function App() {
   const priorLabel = priorStart && priorEnd ? formatRangeLabel({ start: priorStart, end: priorEnd }) : null
   const stretch = throughDate ? yearStretch(throughDate) : null
 
+  const salespersonChip =
+    filters.salesperson === 'all' ? 'All reps' : shortName(filters.salesperson)
+  const departmentChip = filters.department === 'all' ? 'All' : filters.department
+  const searchQuery = filters.query.trim()
+  const yearSearch = ios && searchOpen && grain === 'year'
+  const yearSearchText = yearSearchQuery.trim()
+  const yearSearchRows =
+    yearSearch && yearSearchText && yearSummary
+      ? yearSummary.options.filter((row) => customerMatchesQuery(yearSearchText, row.name))
+      : []
+  const searchRows =
+    ios && searchOpen && grain !== 'year' && searchQuery
+      ? invoiceSearchRows(filterItems(canonicalLines, filters))
+      : []
+
   return (
-    <div className="shell">
+    <div
+      className={
+        ios
+          ? [
+              'shell',
+              'shell--ios',
+              iosLayoutClass(iosLayout),
+              iosLayout === 'inner-land' ? 'shell--land' : '',
+              iosBarSide(iosLayout) === 'left' ? 'shell--bar-left' : 'shell--bar-right',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : 'shell'
+      }
+    >
       <header className="hero">
         <div className="hero__brand">
           <img
@@ -532,13 +740,146 @@ export default function App() {
             examples ({dataFrom} → {dataTo}). Currency: HKD.
           </p>
         </div>
-        <div className="hero__aside">
-          <p className="hero__week">{weekLabel(filters.weekKey)}</p>
-          <p className="hero__aside-meta">
-            MoM vs {priorLabel ? `prior month ${priorLabel}` : '—'}
-          </p>
-        </div>
+        {ios ? (
+          <div className="ios-week">
+            <span className="ios-week__label">Review week</span>
+            <button
+              type="button"
+              className="ios-week__pill"
+              aria-label="Review week"
+              disabled={importing}
+              onClick={() => postIosMessage({ type: 'week' })}
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M2 6.5h12M5.5 2v2.5M10.5 2v2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              </svg>
+              {weekLabel(filters.weekKey)}
+              <span aria-hidden="true">▾</span>
+            </button>
+            <p className="ios-mom">MoM vs {priorLabel ? `prior month ${priorLabel}` : '—'}</p>
+          </div>
+        ) : (
+          <div className="hero__aside">
+            <p className="hero__week">{weekLabel(filters.weekKey)}</p>
+            <p className="hero__aside-meta">
+              MoM vs {priorLabel ? `prior month ${priorLabel}` : '—'}
+            </p>
+          </div>
+        )}
       </header>
+
+      {ios ? (
+        <div className="ios-chips">
+          <span>Salesperson {salespersonChip}</span>
+          <span>Department {departmentChip}</span>
+        </div>
+      ) : null}
+
+      {ios && grain === 'year' && yearCustomer && !searchOpen ? (
+        <div className="ios-year-customer">
+          <p className="ios-year-customer__chip">
+            <span>CUSTOMER</span>
+            <strong>{yearCustomer}</strong>
+            <button type="button" aria-label="Clear customer" onClick={() => setYearCustomer(null)}>
+              ×
+            </button>
+          </p>
+          <p className="ios-year-customer__note">Showing one customer. Tap × to go back to team Year.</p>
+        </div>
+      ) : null}
+
+      {ios && searchOpen ? (
+        <section className="ios-search" aria-label={yearSearch ? 'Customer search' : 'Search results'}>
+          <div className="ios-search__bar">
+            <label className="ios-search__field">
+              <span className="visually-hidden">{yearSearch ? 'Find a customer' : 'Search'}</span>
+              <input
+                value={yearSearch ? yearSearchQuery : filters.query}
+                placeholder={yearSearch ? 'Find a customer…' : 'Invoice, customer, SKU…'}
+                autoCapitalize="none"
+                autoCorrect="off"
+                onChange={(event) => {
+                  if (yearSearch) setYearSearchQuery(event.target.value)
+                  else handleFilters({ ...filters, query: event.target.value })
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="ios-search__cancel"
+              onClick={() => {
+                setSearchOpen(false)
+                setYearSearchQuery('')
+                if (!yearSearch) handleFilters({ ...filters, query: '' })
+                postIosMessage({ type: 'search', open: false })
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+          {yearSearch ? (
+            yearSearchText ? (
+              <div className="ios-search__results">
+                <h2>Customers</h2>
+                <p className="ios-search__count">
+                  {yearSearchRows.length} {yearSearchRows.length === 1 ? 'customer matches' : 'customers match'} “
+                  {yearSearchText}” · 2026 year to date. Tap a name to compare its years.
+                </p>
+                {yearSearchRows.length === 0 ? (
+                  <p className="ios-search__empty">No matching customer.</p>
+                ) : (
+                  <ul>
+                    {yearSearchRows.map((row, index) => (
+                      <li key={row.name}>
+                        <button
+                          type="button"
+                          className={index === 0 ? 'ios-search__pick is-active' : 'ios-search__pick'}
+                          onClick={() => {
+                            setYearCustomer(row.name)
+                            setSearchOpen(false)
+                            setYearSearchQuery('')
+                            postIosMessage({ type: 'search', open: false })
+                          }}
+                        >
+                          <span className="ios-search__name">{highlightCustomerMatch(row.name, yearSearchText)}</span>
+                          <span className="ios-search__amount">2026 YTD {formatCompactMoney(row.current)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : null
+          ) : searchQuery ? (
+            <div className="ios-search__results">
+              <h2>Search results</h2>
+              <p className="ios-search__count">
+                {searchRows.length} {searchRows.length === 1 ? 'invoice matches' : 'invoices match'} “
+                {searchQuery}” in review week {filters.weekKey}.
+              </p>
+              {searchRows.length === 0 ? (
+                <p className="ios-search__empty">No matching invoice.</p>
+              ) : (
+                <ul>
+                  {searchRows.map((row) => (
+                    <li key={row.invoice}>
+                      <p className="ios-search__name">{row.customer ?? row.invoice}</p>
+                      <p className="ios-search__amount">{invoiceSearchAmount(row)}</p>
+                      <p className="ios-search__meta">
+                        {[row.date, row.invoice].filter(Boolean).join(' · ')}
+                      </p>
+                      <p className="ios-search__rep">{row.salesperson ? shortName(row.salesperson) : '—'}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <p className="ios-search__hint">Type an invoice, customer, or SKU.</p>
+          )}
+        </section>
+      ) : null}
 
       <ImportPanel
         busy={importing}
@@ -558,6 +899,9 @@ export default function App() {
           void handleDeleteInvoice(invoice)
         }}
         saved={saved}
+        ios={ios}
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
       />
 
       <FilterBar
@@ -579,7 +923,7 @@ export default function App() {
         disabled={importing}
         onChange={setGrain}
         accessory={
-          grain === 'year' && yearSummary ? (
+          !ios && grain === 'year' && yearSummary ? (
             <CustomerYearField
               options={yearSummary.options}
               value={yearCustomer}
@@ -590,17 +934,19 @@ export default function App() {
           ) : null
         }
         note={
-          grain === 'year'
-            ? yearCustomer
-              ? 'Showing one customer. Clear × to go back to the team Year view.'
-              : stretch
-                ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}. Pick a customer here, or click a name in Top customers, to compare that customer’s years.`
-                : 'Choose a review week to set the year-to-date cutoff.'
-            : null
+          ios
+            ? null
+            : grain === 'year'
+              ? yearCustomer
+                ? 'Showing one customer. Clear × to go back to the team Year view.'
+                : stretch
+                  ? `Year to date through ${stretch.throughDate.slice(5)}, versus the same stretch of ${stretch.priorYear}. Pick a customer here, or click a name in Top customers, to compare that customer’s years.`
+                  : 'Choose a review week to set the year-to-date cutoff.'
+              : null
         }
       />
 
-      {grain === 'year' && stretch && yearSummary ? (
+      {ios && searchOpen ? null : grain === 'year' && stretch && yearSummary ? (
         <YearReview
           stretch={stretch}
           totals={yearSummary.customerTotals ?? yearSummary.totals}
@@ -613,16 +959,18 @@ export default function App() {
           sourceNote={sourceNote}
           customer={yearCustomer}
           onSelectCustomer={setYearCustomer}
+          tapAmounts={ios}
         />
       ) : null}
 
-      {surface.scorecard ? (
+      {ios && searchOpen ? null : surface.scorecard ? (
         <>
           <KpiRow
             weekLabel={filters.weekKey}
             priorPeriodLabel={priorLabel}
             revenue={revenue}
             prevRevenue={prevRevenue}
+            priorMtdRevenue={priorMtdRevenue}
             delta={delta}
             customers={uniqueCustomers(thisWeek)}
             prevCustomers={uniqueCustomers(priorPeriod)}
@@ -639,9 +987,20 @@ export default function App() {
             monthWorkingDays={workingDays.total}
             workingDaysThrough={workingDays.through ? workingDays.through.slice(5) : '—'}
             holidaysLoaded={workingDays.holidaysLoaded}
+            compact={ios}
           />
 
-          {surface.forecast && selectedRange && monthForecast ? (
+          {ios && iosLayout === 'inner-land' && surface.forecast && selectedRange && monthForecast && surface.weekDetail ? (
+            <div className="ios-land-pair">
+              <ForecastPanel
+                monthLabel={formatMonthLabel(monthKey)}
+                targetLabel={pacedTarget.label}
+                scopeNote={forecastScopeNote(filters)}
+                result={monthForecast}
+              />
+              <RepBoard rows={bySp} invoiceCounts={weekInvoices} />
+            </div>
+          ) : surface.forecast && selectedRange && monthForecast ? (
             <ForecastPanel
               monthLabel={formatMonthLabel(monthKey)}
               targetLabel={pacedTarget.label}
@@ -667,12 +1026,16 @@ export default function App() {
               salesperson={filters.salesperson}
               teamMtdAsp={mtdAsp}
               mtdAspByRep={mtdByRep}
+              ios={ios}
+              compactCustomerAxis={ios && iosCompactMonthCustomers(iosLayout)}
             />
           ) : null}
 
           {surface.weekDetail ? (
             <>
-              <RepBoard rows={bySp} invoiceCounts={weekInvoices} />
+              {ios && iosLayout === 'inner-land' && surface.forecast && selectedRange && monthForecast ? null : (
+                <RepBoard rows={bySp} invoiceCounts={weekInvoices} />
+              )}
 
               <Charts
                 bySalesperson={bySp}
@@ -691,12 +1054,22 @@ export default function App() {
                     : `${shortName(filters.salesperson)} top product models`
                 }
                 skuBarColor={customerBarColor(shares, filters.salesperson, ALL_REPS_SKU_BAR)}
+                ios={ios}
               />
 
               <LineTable rows={thisWeek} />
             </>
           ) : null}
         </>
+      ) : null}
+
+      {ios && (importNote || importError) ? (
+        <div className="ios-banner" role="status">
+          <span className="ios-banner__mark" aria-hidden="true">
+            {importError ? '!' : '✓'}
+          </span>
+          <p>{importError ?? importNote}</p>
+        </div>
       ) : null}
 
       <footer className="footer">
@@ -720,5 +1093,19 @@ export default function App() {
         </p>
       </footer>
     </div>
+  )
+}
+
+function highlightCustomerMatch(name: string, query: string) {
+  const text = query.trim()
+  if (!text) return name
+  const index = name.toLowerCase().indexOf(text.toLowerCase())
+  if (index < 0) return name
+  return (
+    <>
+      {name.slice(0, index)}
+      <strong>{name.slice(index, index + text.length)}</strong>
+      {name.slice(index + text.length)}
+    </>
   )
 }

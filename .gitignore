@@ -16,6 +16,13 @@ desktop/icon.icns
 desktop/icon.iconset
 desktop/.icon-work
 
+# iOS app. Xcode copies the Vite build into the bundle.
+ios/SalesDashboard/dist
+ios/DerivedData
+ios/build
+ios/*.xcodeproj/xcuserdata
+ios/*.xcodeproj/project.xcworkspace/xcuserdata
+
 # Verification runs. Cleanup must leave these in place; do not commit them.
 artifacts/verify-sales-dashboard/
 dist-ssr

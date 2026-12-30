@@ -1192,6 +1192,10 @@
   color: var(--ink);
 }
 
+.achieve-table__sep {
+  white-space: pre;
+}
+
 .achieve-table tr.is-active td {
   background: var(--amber-wash);
 }
