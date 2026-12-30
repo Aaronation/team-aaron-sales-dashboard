@@ -163,12 +163,12 @@ export function YearReview({
       <p className="year-source">{sourceNote}</p>
       <div className="kpis kpis--year" aria-label="Year scorecard">
         <div>
-          <p className="kpis__label">{customer ? `${customer} · ${thisLabel} YTD` : `${thisLabel} YTD`}</p>
+          <p className="kpis__label">{customer ? `${displayCustomer(customer)} · ${thisLabel} YTD` : `${thisLabel} YTD`}</p>
           <p className="kpis__value">{formatCompactMoney(totals.current)}</p>
           <p className="kpis__hint">Through {stretch.throughDate.slice(5)}</p>
         </div>
         <div>
-          <p className="kpis__label">{customer ? `${customer} · ${priorLabel} YTD` : `${priorLabel} YTD`}</p>
+          <p className="kpis__label">{customer ? `${displayCustomer(customer)} · ${priorLabel} YTD` : `${priorLabel} YTD`}</p>
           <p className="kpis__value kpis__value--quiet">{formatPriorYearMoney(totals.prior, priorYearInFile)}</p>
           <p className="kpis__hint">Same stretch last year</p>
         </div>
@@ -181,7 +181,7 @@ export function YearReview({
 
       <div className="year-panels">
         <figure className="chart-panel year-panel year-panel--months">
-          <h2>{customer ? `${customer} · year to date by month` : 'Year to date by month'}</h2>
+          <h2>{customer ? `${displayCustomer(customer)} · year to date by month` : 'Year to date by month'}</h2>
           <p className="year-panel__caption">
             {customer ? 'This customer only. ' : ''}
             {thisLabel} in clay, {priorLabel} as the quiet series. Shared scale, not stacked.

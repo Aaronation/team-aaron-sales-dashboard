@@ -1,15 +1,8 @@
-import { displayCustomer, tickLabel } from './aggregates'
+import { tickLabel } from './aggregates'
 
-const LONG_YAO = '新八佰伴投資管理'
-const SHORT_YAO = '新八佰伴'
-
-/** Chart tick only. Stored customer names, grouping, and aliases stay unchanged. */
+/** Chart tick. Named display shorts such as CDF and 新八佰伴 come from displayCustomer. */
 export function topCustomerChartLabel(name: string, ios: boolean, max: number): string {
-  const shown = tickLabel(name, ios ? Math.max(max, 40) : max)
-  if (!ios) return shown
-  const identity = displayCustomer(name)
-  if (identity === LONG_YAO || shown === LONG_YAO) return SHORT_YAO
-  return shown
+  return tickLabel(name, ios ? Math.max(max, 40) : max)
 }
 
 /** Wrap an iOS name column. New Vision Technology stays two lines. */

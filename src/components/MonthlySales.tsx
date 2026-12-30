@@ -419,7 +419,7 @@ export function MonthlySales({
     : `Top product models · ${shareLabel}`
   const topCustomers = (customerMom?.bars ?? []).map((customer) => ({
     name: topCustomerChartLabel(customer.name, ios, 24),
-    fullName: customer.name,
+    fullName: displayCustomer(customer.name),
     current: Math.round(customer.current),
     prior: customer.prior == null ? null : Math.round(customer.prior),
     asp: customer.asp,

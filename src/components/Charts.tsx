@@ -11,7 +11,7 @@ import {
   YAxis,
 } from 'recharts'
 import type { NamedDelta } from '../lib/aggregates'
-import { formatMoney, formatPct, shortName } from '../lib/aggregates'
+import { displayCustomer, formatMoney, formatPct, shortName } from '../lib/aggregates'
 import { GRID, INK, OLIVE, SAGE, TAUPE } from '../lib/palette'
 import { topCustomerChartLabel } from '../lib/topCustomerLabel'
 
@@ -64,7 +64,7 @@ export function Charts({
 
   const topCust = byCustomer.slice(0, 10).map((c) => ({
     name: topCustomerChartLabel(c.name, ios, 16),
-    fullName: c.name,
+    fullName: displayCustomer(c.name),
     revenue: Math.round(c.revenue),
     delta: c.deltaPct,
   }))

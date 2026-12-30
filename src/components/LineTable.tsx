@@ -141,7 +141,9 @@ export function LineTable({ rows }: Props) {
               <tr key={r.invoice}>
                 <td>{r.date}</td>
                 <td className="mono">{r.invoice}</td>
-                <td title={r.customer ?? undefined}>{r.customer ? displayCustomer(r.customer) : ''}</td>
+                <td title={r.customer ? displayCustomer(r.customer) : undefined}>
+                  {r.customer ? displayCustomer(r.customer) : ''}
+                </td>
                 <td>{r.salesperson ? shortName(r.salesperson) : ''}</td>
                 <td>{Math.round(r.quantity).toLocaleString()}</td>
                 <td className="mono">{formatMoney(r.totalAmount)}</td>

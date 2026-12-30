@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { formatCompactMoney } from '../lib/aggregates'
+import { displayCustomer, formatCompactMoney } from '../lib/aggregates'
 import { customerMatchesQuery, type YearCustomerOption } from '../lib/yearView'
 
 type Props = {
@@ -31,7 +31,7 @@ export function CustomerYearField({ options, value, disabled = false, onSelect, 
   const box = useRef<HTMLDivElement>(null)
   const listId = useId()
   const typing = draft != null
-  const text = typing ? draft : (value ?? '')
+  const text = typing ? draft : value ? displayCustomer(value) : ''
   const matches = typing
     ? options.filter((option) => customerMatchesQuery(draft, option.name)).slice(0, 8)
     : []
@@ -112,7 +112,7 @@ export function CustomerYearField({ options, value, disabled = false, onSelect, 
                 onMouseEnter={() => setActive(index)}
                 onClick={() => choose(option.name)}
               >
-                <span>{highlightMatch(option.name, draft)}</span>
+                <span>{highlightMatch(displayCustomer(option.name), draft)}</span>
                 <span className="customer-year__money">{formatCompactMoney(option.current)}</span>
               </button>
             ))

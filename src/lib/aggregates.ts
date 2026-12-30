@@ -301,10 +301,21 @@ export function listWeekKeys(items: LineItem[]): string[] {
   return [...set].sort()
 }
 
+function queryMayMatchDisplayShort(query: string): boolean {
+  const text = query.trim().toLowerCase()
+  if (!text) return false
+  return CUSTOMER_DISPLAY_SHORTS.some((row) => {
+    const label = row.label.toLowerCase()
+    return label.includes(text) || text.includes(label)
+  })
+}
+
 function matchesCustomerQuery(query: string, customer: string | null): boolean {
   const queryKey = customerMatchKey(query)
   if (!queryKey) return false
-  return customerMatchKey(customer ?? '').includes(queryKey)
+  if (customerMatchKey(customer ?? '').includes(queryKey)) return true
+  if (!queryMayMatchDisplayShort(query)) return false
+  return displayCustomer(customer ?? '').toLowerCase().includes(query.trim().toLowerCase())
 }
 
 function matchesTextQuery(
@@ -880,9 +891,33 @@ export function shortName(full: string): string {
   return trimmed.split(/\s+/)[0] ?? trimmed
 }
 
-/** Shorter customer label: trimmed, collapsed spaces, legal suffixes removed. */
+const INVISIBLE_CUSTOMER_CHARS = /\u200B|\u200C|\u200D|\u2060|\uFEFF|\u180E/g
+
+/** Named display shorts. Stored names, grouping, matching, and aliases stay unchanged. */
+const CUSTOMER_DISPLAY_SHORTS: readonly { identity: string; label: string }[] = [
+  { identity: 'China Duty Free International', label: 'CDF' },
+  { identity: '新八佰伴投資管理', label: '新八佰伴' },
+]
+
+function customerDisplayKey(name: string): string {
+  const folded = name.normalize('NFKC').replace(INVISIBLE_CUSTOMER_CHARS, '')
+  return stripLegalForm(folded).replace(/\s+/g, '').toLowerCase()
+}
+
+const customerDisplayShortByKey = new Map(
+  CUSTOMER_DISPLAY_SHORTS.map((row) => [customerDisplayKey(row.identity), row.label]),
+)
+
+const displayCustomerCache = new Map<string, string>()
+
+/** Shorter customer label: trimmed, collapsed spaces, legal suffixes removed, then named display shorts. */
 export function displayCustomer(name: string): string {
-  return stripLegalForm(name) || name.trim()
+  const cached = displayCustomerCache.get(name)
+  if (cached !== undefined) return cached
+  const short = customerDisplayShortByKey.get(customerDisplayKey(name))
+  const shown = short ?? (stripLegalForm(name) || name.trim())
+  displayCustomerCache.set(name, shown)
+  return shown
 }
 
 export function tickLabel(name: string, max: number): string {

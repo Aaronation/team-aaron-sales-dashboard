@@ -1,6 +1,7 @@
 import {
   DEFAULT_SPLITS,
   addMonthsClamped,
+  displayCustomer,
   formatCompactMoney,
   formatMonthShort,
   canonicalRosterName,
@@ -193,7 +194,9 @@ export function customerMatchesQuery(query: string, name: string): boolean {
   const queryKey = customerMatchKey(text)
   const nameKey = customerMatchKey(name)
   if (queryKey && nameKey.includes(queryKey)) return true
-  return name.toLowerCase().includes(text.toLowerCase())
+  if (name.toLowerCase().includes(text.toLowerCase())) return true
+  const shown = displayCustomer(name).toLowerCase()
+  return shown !== name.toLowerCase() && shown.includes(text.toLowerCase())
 }
 
 /** Lines for one customer, including wGAL and named aliases that share its key. */
