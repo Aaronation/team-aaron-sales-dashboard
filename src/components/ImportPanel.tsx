@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { IMPORT_COLUMN_HINT, type ImportMode } from '../lib/ingest'
+import type { IosImportResult } from '../lib/iosImportFlow'
 import type { LineItem } from '../lib/types'
 import { DeleteInvoicePanel } from './DeleteInvoicePanel'
+import { IosImportWindow } from './IosImportWindow'
 
 type Props = {
   busy: boolean
   note: string | null
   error: string | null
   items: LineItem[]
-  onImportFile: (file: File, mode: ImportMode) => void
+  onImportFile: (file: File, mode: ImportMode) => void | Promise<IosImportResult | void>
   onLoadSample: (mode: ImportMode) => void
   onReset: () => void
   onDeleteInvoice: (invoice: string) => void
@@ -35,24 +37,29 @@ export function ImportPanel({
 }: Props) {
   const [mode, setMode] = useState<ImportMode>('merge')
 
+  if (ios) {
+    if (!open || !onClose) return null
+    return (
+      <IosImportWindow
+        busy={busy}
+        onClose={onClose}
+        onImportFile={async (file, nextMode) => {
+          const outcome = await onImportFile(file, nextMode)
+          if (outcome && typeof outcome === 'object' && 'status' in outcome) return outcome
+          return { status: 'failed' }
+        }}
+      />
+    )
+  }
+
   return (
-    <section
-      className={['import-panel', ios && open ? 'import-panel--ios-open' : ''].filter(Boolean).join(' ')}
-      aria-label="Import raw data"
-    >
+    <section className="import-panel" aria-label="Import raw data">
       <header>
         <h2>Import raw data</h2>
-        {ios && onClose ? (
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-        ) : null}
         <p>
           Upload a Kingdee export or a Coweasy Sales by Customers workbook (.xls or .xlsx) to
           update the dashboard.{' '}
-          {ios
-            ? 'Merge and Replace stay on this phone and come back after a refresh.'
-            : 'Merge, Replace, and Delete invoice are saved in this browser and come back after a refresh.'}{' '}
+          Merge, Replace, and Delete invoice are saved in this browser and come back after a refresh.{' '}
           Reset to seed clears that save and reloads the bundled file.
           Auto-sync is not connected; this uses the same ingest a future sync would call.
         </p>
@@ -97,12 +104,10 @@ export function ImportPanel({
         <button type="button" disabled={busy} onClick={() => onLoadSample(mode)}>
           {busy ? 'Working…' : 'Load sample export'}
         </button>
-        {ios ? null : (
-          <button type="button" disabled={busy} onClick={onReset}>
-            Reset to seed
-          </button>
-        )}
-        {ios ? null : <DeleteInvoicePanel items={items} busy={busy} onDelete={onDeleteInvoice} />}
+        <button type="button" disabled={busy} onClick={onReset}>
+          Reset to seed
+        </button>
+        <DeleteInvoicePanel items={items} busy={busy} onDelete={onDeleteInvoice} />
       </div>
       <p className="import-panel__hint">{IMPORT_COLUMN_HINT}</p>
       {error ? (
@@ -111,7 +116,7 @@ export function ImportPanel({
         </p>
       ) : null}
       {note ? <p className="import-panel__note">{note}</p> : null}
-      {saved && !ios ? <p className="import-panel__saved">Working set saved in this browser.</p> : null}
+      {saved ? <p className="import-panel__saved">Working set saved in this browser.</p> : null}
     </section>
   )
 }

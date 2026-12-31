@@ -50,42 +50,10 @@ struct ContentView: View {
             }
         }
         .ignoresSafeArea()
-        .sheet(isPresented: $store.weekPickerOpen) {
-            NavigationStack {
-                List(store.weeks, id: \.self) { week in
-                    Button {
-                        store.setWeek(week)
-                    } label: {
-                        HStack {
-                            Text(week)
-                            Spacer()
-                            if week == store.weekKey {
-                                Image(systemName: "checkmark")
-                            }
-                        }
-                    }
-                }
-                .navigationTitle("Review week")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { store.weekPickerOpen = false }
-                    }
-                }
-            }
-            .presentationDetents([.medium, .large])
-        }
         .alert("Are you sure?", isPresented: $store.resetConfirm) {
             // Declared order is the approved Duo order: Reset to seed on the left, Cancel on the right.
             Button("Reset to seed") { store.confirmReset() }
             Button("Cancel") {}
-        }
-        .overlay(alignment: .top) {
-            if store.importOpen {
-                Button("Close") { store.closeImport() }
-                    .buttonStyle(.glass)
-                    .padding(.top, 12)
-            }
         }
     }
 

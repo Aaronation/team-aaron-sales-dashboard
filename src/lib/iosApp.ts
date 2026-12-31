@@ -39,6 +39,24 @@ export function isIosApp(): boolean {
   return typeof window !== 'undefined' && window.__TEAM_AARON_IOS__ === true
 }
 
+const IOS_PREVIEW_LAYOUTS: readonly IosLayout[] = [
+  'front',
+  'inner-portrait',
+  'inner-land',
+  'split-left',
+  'split-right',
+]
+
+/** Desktop review of the Duo popups. Default web and Mac stay unchanged. */
+export function applyIosPreview(search: string): void {
+  const preview = new URLSearchParams(search).get('iosPreview')
+  if (!preview || !(IOS_PREVIEW_LAYOUTS as readonly string[]).includes(preview)) return
+  window.__TEAM_AARON_IOS__ = true
+  document.documentElement.dataset.iosLayout = preview
+  document.documentElement.dataset.iosPreview = '1'
+  document.documentElement.classList.add('ios-app')
+}
+
 export function iosLayoutClass(layout: IosLayout): string {
   switch (layout) {
     case 'front':

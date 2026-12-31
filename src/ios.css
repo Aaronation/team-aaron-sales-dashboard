@@ -222,24 +222,58 @@ html.ios-app body {
   font-size: 0.74rem;
 }
 
-.shell--ios .import-panel.import-panel--ios-open {
-  display: block;
+.shell--ios .ios-popup-layer {
   position: fixed;
+  inset: 0;
   z-index: 20;
-  inset: 12% 12px 12px;
-  overflow: auto;
+  pointer-events: none;
+}
+
+.shell--ios .ios-popup-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(61, 52, 44, 0.28);
+  pointer-events: auto;
+}
+
+.shell--ios .import-panel.import-panel--ios-open,
+.shell--ios .ios-week-popup {
+  display: block;
+  position: absolute;
+  z-index: 21;
+  pointer-events: auto;
   background: var(--paper);
-  border-radius: 18px;
-  padding: 1rem;
+  border-radius: 22px;
   box-shadow: 0 12px 40px rgba(61, 52, 44, 0.18);
 }
 
-.shell--ios.shell--bar-right .import-panel.import-panel--ios-open {
-  right: calc(78px + env(safe-area-inset-right, 0px));
+.shell--ios .import-panel.import-panel--ios-open {
+  width: min(356px, calc(100% - 96px));
+  padding: 1.05rem 1.05rem 1.15rem;
+  border-left: 4px solid var(--clay);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
-.shell--ios.shell--bar-left .import-panel.import-panel--ios-open {
-  left: calc(78px + env(safe-area-inset-left, 0px));
+.shell--ios.shell--bar-right .import-panel.import-panel--ios-open,
+.shell--ios.shell--bar-right .ios-week-popup {
+  left: calc((100% - 70px) / 2);
+}
+
+.shell--ios.shell--bar-left .import-panel.import-panel--ios-open,
+.shell--ios.shell--bar-left .ios-week-popup {
+  left: calc((100% + 70px) / 2);
+}
+
+html.ios-app[data-ios-preview] .shell--ios.shell--bar-right {
+  padding-right: 78px;
+}
+
+html.ios-app[data-ios-preview] .shell--ios.shell--bar-left {
+  padding-left: 78px;
 }
 
 .shell--ios .view-row {
@@ -649,4 +683,355 @@ html.ios-app body {
 
 .shell--ios .forecast__grid > div {
   min-width: 0;
+}
+
+.shell--ios .ios-popup-close {
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.28rem 0.85rem;
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.shell--ios .ios-import__head,
+.shell--ios .ios-week-popup__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.shell--ios .ios-import__head h2,
+.shell--ios .ios-week-popup__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.shell--ios .import-panel--ios-open .ios-import__file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.shell--ios .ios-import__primary,
+.shell--ios .ios-import__replace,
+.shell--ios .ios-replace-alert__cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.shell--ios .import-panel--ios-open .ios-import__primary,
+.shell--ios .import-panel--ios-open .ios-import__primary:hover:not(:disabled),
+.shell--ios .import-panel--ios-open .ios-import__primary:active:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.shell--ios .import-panel--ios-open.is-confirming {
+  opacity: 0.55;
+}
+
+.shell--ios .ios-import__replace {
+  background: #efe4cf;
+  color: #8b4a2e;
+}
+
+.shell--ios .ios-import__filename {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 600;
+}
+
+.shell--ios .ios-import__actions {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 0.55rem;
+}
+
+.shell--ios .ios-import__status,
+.shell--ios .ios-import__error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.85rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.shell--ios .ios-import__error {
+  color: #8b4a2e;
+}
+
+.shell--ios .ios-import__mark {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.shell--ios .ios-import__mark--ok {
+  background: var(--accent-deep);
+}
+
+.shell--ios .ios-import__mark--fail {
+  background: #c4a48a;
+  color: #8b4a2e;
+}
+
+.shell--ios .ios-import__counts {
+  margin: 0 0 1rem;
+}
+
+.shell--ios .ios-import__counts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.shell--ios .ios-import__counts dt {
+  color: var(--ink-soft);
+}
+
+.shell--ios .ios-import__counts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.shell--ios .ios-import__counts > div:last-child dt,
+.shell--ios .ios-import__counts > div:last-child dd {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.shell--ios .ios-replace-alert {
+  position: absolute;
+  z-index: 22;
+  pointer-events: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(280px, calc(100% - 96px));
+  padding: 1.1rem 1rem 1rem;
+  background: #f7f1e4;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgba(61, 52, 44, 0.2);
+  text-align: center;
+}
+
+.shell--ios.shell--bar-right .ios-replace-alert {
+  left: calc((100% - 70px) / 2);
+}
+
+.shell--ios.shell--bar-left .ios-replace-alert {
+  left: calc((100% + 70px) / 2);
+}
+
+.shell--ios .ios-replace-alert p {
+  margin: 0 0 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.shell--ios .ios-replace-alert__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.shell--ios .ios-replace-alert__cancel {
+  background: #e7e1d6;
+  color: var(--ink);
+}
+
+.shell--ios .ios-week-popup {
+  width: 284px;
+  height: 342px;
+  padding: 0.85rem 0.8rem 0.9rem;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.shell--ios .ios-week-popup__years,
+.shell--ios .ios-week-popup__weeks {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.shell--ios .ios-week-popup__years {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 0.55rem;
+}
+
+.shell--ios .ios-week-popup__months {
+  display: grid;
+  grid-template-columns: repeat(6, 40px);
+  justify-content: space-between;
+  gap: 0.35rem 0;
+  margin-bottom: 0.65rem;
+}
+
+.shell--ios .ios-week-popup__months.is-dimmed {
+  opacity: 0.38;
+}
+
+.shell--ios .ios-week-popup__years button,
+.shell--ios .ios-week-popup__months button,
+.shell--ios .ios-week-popup__weeks button {
+  border: 0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shell--ios .ios-week-popup__years button {
+  height: 36px;
+  border-radius: 999px;
+  font-weight: 650;
+}
+
+.shell--ios .ios-week-popup__months button {
+  width: 40px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+}
+
+.shell--ios .ios-week-popup__years button.is-selected,
+.shell--ios .ios-week-popup__months button.is-selected {
+  background: var(--ink);
+  color: #fff;
+}
+
+.shell--ios .ios-week-popup__weeks {
+  grid-template-columns: 127px 127px;
+  justify-content: space-between;
+}
+
+.shell--ios .ios-week-popup__weeks button {
+  width: 127px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.75rem;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.shell--ios .ios-week-popup__weeks button.is-selected {
+  background: var(--amber-wash);
+  box-shadow: inset 0 0 0 1.5px var(--amber);
+}
+
+.shell--ios .ios-week-popup__check {
+  color: var(--accent-deep);
+}
+
+.ios-preview-rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 70px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 52px 0 18px;
+}
+
+.ios-preview-rail--right {
+  right: 0;
+}
+
+.ios-preview-rail--left {
+  left: 0;
+}
+
+.ios-preview-rail__round,
+.ios-preview-rail__more .ios-preview-rail__round {
+  width: 37px;
+  height: 37px;
+}
+
+.ios-preview-rail__more {
+  position: relative;
+}
+
+.ios-preview-rail__menu {
+  position: absolute;
+  right: 44px;
+  top: 0;
+  min-width: 160px;
+  padding: 0.4rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.ios-preview-rail--left .ios-preview-rail__menu {
+  right: auto;
+  left: 44px;
+}
+
+.ios-preview-rail__menu button,
+.ios-preview-rail__grains button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ios-preview-rail__grains {
+  margin-top: auto;
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.ios-preview-rail__grains button {
+  width: 37px;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.ios-preview-rail__grains button.is-selected {
+  color: var(--accent-deep);
 }
