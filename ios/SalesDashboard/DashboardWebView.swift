@@ -67,8 +67,8 @@ struct DashboardWebView: UIViewRepresentable {
                     self.store.pushLayout()
                 case "search":
                     self.store.searchOpen = body["open"] as? Bool ?? false
-                case "week":
-                    self.store.weekPickerOpen = true
+                case "import":
+                    self.store.importOpen = body["open"] as? Bool ?? false
                 case "state":
                     let salespeople = body["salespeople"] as? [String] ?? []
                     let departments = body["departments"] as? [String] ?? []

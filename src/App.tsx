@@ -3,6 +3,8 @@ import { Charts } from './components/Charts'
 import { FilterBar } from './components/FilterBar'
 import { ForecastPanel } from './components/ForecastPanel'
 import { ImportPanel } from './components/ImportPanel'
+import { IosPreviewRail } from './components/IosPreviewRail'
+import { ReviewWeekPopup } from './components/ReviewWeekPopup'
 import { KpiRow } from './components/KpiRow'
 import { LineTable } from './components/LineTable'
 import { MonthlySales } from './components/MonthlySales'
@@ -81,6 +83,8 @@ import {
   type IosLayout,
 } from './lib/iosApp'
 import { mergeImportedItems, type ImportMode } from './lib/ingest'
+import type { IosImportResult } from './lib/iosImportFlow'
+import { isDuoCalendarWeek } from './lib/reviewWeekPicker'
 import { canonicalizeCustomers } from './lib/partnerAliases'
 import { readImportFile, type LoadedImport } from './lib/readImportFile'
 import { reviewSurface } from './lib/reviewSurface'
@@ -156,6 +160,8 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [yearSearchQuery, setYearSearchQuery] = useState('')
   const [importOpen, setImportOpen] = useState(false)
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false)
+  const iosPreview = typeof document !== 'undefined' && document.documentElement.dataset.iosPreview === '1'
   const bridgeRef = useRef({
     filters,
     payload,
@@ -168,7 +174,7 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false
-    loadDashboard(workingSetStore, () => fetchSeed())
+    loadDashboard(workingSetStore, () => fetchSeed(), ios ? isDuoCalendarWeek : undefined)
       .then((loaded) => {
         if (cancelled) return
         persistedRef.current = loaded.source === 'saved'
@@ -183,7 +189,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [ios])
 
   function keepMonthPin(nextWeek: string) {
     setMonthPin((pin) =>
@@ -402,8 +408,8 @@ export default function App() {
     [canonicalLines, showYear],
   )
 
-  async function handleImport(file: File, mode: ImportMode) {
-    if (!payload || importingRef.current) return
+  async function handleImport(file: File, mode: ImportMode): Promise<IosImportResult> {
+    if (!payload || importingRef.current) return { status: 'failed' }
     importingRef.current = true
     setImporting(true)
     setImportError(null)
@@ -428,7 +434,11 @@ export default function App() {
         lineItems: integrated.lineItems,
       }
       const note = describeImport(loaded, mode, integrated)
-      const reconciled = reconcileFilters(filters ?? initialFilters(next.lineItems), next.lineItems)
+      const reconciled = reconcileFilters(
+        filters ?? initialFilters(next.lineItems),
+        next.lineItems,
+        ios ? isDuoCalendarWeek : undefined,
+      )
       try {
         await saveImport(workingSetStore, next, reconciled, note)
         persistedRef.current = true
@@ -439,9 +449,17 @@ export default function App() {
       setPayload(next)
       keepMonthPin(reconciled.weekKey)
       setFilters(reconciled)
-      setImportNote(note)
+      if (!ios) setImportNote(note)
+      if (mode === 'replace') return { status: 'replaced' }
+      return {
+        status: 'merged',
+        added: integrated.added,
+        updated: integrated.replaced,
+        total: integrated.lineItems.length,
+      }
     } catch (err) {
       setImportError(err instanceof Error && err.message ? err.message : 'Import failed.')
+      return { status: 'failed' }
     } finally {
       importingRef.current = false
       setImporting(false)
@@ -500,7 +518,11 @@ export default function App() {
         lineItems: deleted.lineItems,
       }
       const note = describeInvoiceDelete(invoice, deleted.removed, deleted.lineItems.length)
-      const reconciled = reconcileFilters(filters ?? initialFilters(next.lineItems), next.lineItems)
+      const reconciled = reconcileFilters(
+        filters ?? initialFilters(next.lineItems),
+        next.lineItems,
+        ios ? isDuoCalendarWeek : undefined,
+      )
       try {
         await saveImport(workingSetStore, next, reconciled, note)
         persistedRef.current = true
@@ -572,6 +594,7 @@ export default function App() {
         if (current) handlersRef.current.handleFilters({ ...current, query: '' })
       },
       openImport() {
+        setWeekPickerOpen(false)
         setImportOpen(true)
       },
       closeImport() {
@@ -749,7 +772,10 @@ export default function App() {
               className="ios-week__pill"
               aria-label="Review week"
               disabled={importing}
-              onClick={() => postIosMessage({ type: 'week' })}
+              onClick={() => {
+                setImportOpen(false)
+                setWeekPickerOpen(true)
+              }}
             >
               <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
@@ -889,9 +915,7 @@ export default function App() {
         note={importNote}
         error={importError}
         items={canonicalLines}
-        onImportFile={(file, mode) => {
-          void handleImport(file, mode)
-        }}
+        onImportFile={(file, mode) => handleImport(file, mode)}
         onLoadSample={(mode) => {
           void handleLoadSample(mode)
         }}
@@ -904,8 +928,25 @@ export default function App() {
         saved={saved}
         ios={ios}
         open={importOpen}
-        onClose={() => setImportOpen(false)}
+        onClose={() => {
+          setImportOpen(false)
+          setImportError(null)
+          setImportNote(null)
+          postIosMessage({ type: 'import', open: false })
+        }}
       />
+
+      {ios && weekPickerOpen ? (
+        <ReviewWeekPopup
+          weekKey={filters.weekKey}
+          loadedWeekKeys={weeks}
+          onSelect={(weekKey) => {
+            handleFilters({ ...filters, weekKey })
+            setWeekPickerOpen(false)
+          }}
+          onClose={() => setWeekPickerOpen(false)}
+        />
+      ) : null}
 
       <FilterBar
         filters={filters}
@@ -1066,13 +1107,28 @@ export default function App() {
         </>
       ) : null}
 
-      {ios && (importNote || importError) ? (
+      {ios && !importOpen && (importNote || importError) ? (
         <div className="ios-banner" role="status">
           <span className="ios-banner__mark" aria-hidden="true">
             {importError ? '!' : '✓'}
           </span>
           <p>{importError ?? importNote}</p>
         </div>
+      ) : null}
+
+      {ios && iosPreview ? (
+        <IosPreviewRail
+          layout={iosLayout}
+          grain={grain}
+          onImport={() => {
+            setWeekPickerOpen(false)
+            setImportOpen(true)
+          }}
+          onReset={() => {
+            void handleReset()
+          }}
+          onGrain={setGrain}
+        />
       ) : null}
 
       <footer className="footer">

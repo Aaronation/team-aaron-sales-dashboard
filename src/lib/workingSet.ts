@@ -100,6 +100,7 @@ export function parseStoredSession(value: unknown): StoredSession | null {
 export async function loadDashboard(
   store: WorkingSetStore,
   loadSeed: () => Promise<SalesPayload>,
+  keepWeek?: (weekKey: string) => boolean,
 ): Promise<LoadedDashboard> {
   const raw = await store.readPayload()
   if (raw != null) {
@@ -109,7 +110,7 @@ export async function loadDashboard(
     } else {
       const session = parseStoredSession(store.readFilters())
       const filters = session
-        ? reconcileFilters(session.filters, parsed.payload.lineItems)
+        ? reconcileFilters(session.filters, parsed.payload.lineItems, keepWeek)
         : initialFilters(parsed.payload.lineItems)
       return {
         payload: parsed.payload,

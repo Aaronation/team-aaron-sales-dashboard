@@ -11,12 +11,16 @@ export function initialFilters(items: LineItem[]): Filters {
   }
 }
 
-export function reconcileFilters(filters: Filters, items: LineItem[]): Filters {
+export function reconcileFilters(
+  filters: Filters,
+  items: LineItem[],
+  keepWeek?: (weekKey: string) => boolean,
+): Filters {
   const weeks = listWeekKeys(items)
   const salespeople = currentSalespeople(items)
   const departments = uniqueSorted(items.map((row) => row.department))
   let weekKey = filters.weekKey
-  if (weekKey !== 'all' && !weeks.includes(weekKey)) {
+  if (weekKey !== 'all' && !weeks.includes(weekKey) && !keepWeek?.(weekKey)) {
     weekKey = weeks[weeks.length - 1] ?? 'all'
   }
   return {

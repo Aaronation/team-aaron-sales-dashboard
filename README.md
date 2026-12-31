@@ -64,7 +64,9 @@ open ios/SalesDashboard.xcodeproj
 
 In Xcode, pick the Sales Dashboard scheme, choose Aaron’s team under Signing & Capabilities, then run on an iPhone Duo simulator or a signed device. The first build runs `npm run build` and copies `dist/` into the app.
 
-Week, Month, and Year sit on the side. Salesperson, More, and Search are the round buttons. More holds Import raw data, Delete invoice, Reset to seed, and Department. Delete invoice asks for the invoice, then confirms. Reset to seed asks “Are you sure?”. The iOS icon is the approved day and dark layered mark.
+Week, Month, and Year sit on the side. Salesperson, More, and Search are the round buttons. More holds Import raw data, Delete invoice, Reset to seed, and Department. Delete invoice asks for the invoice, then confirms. Reset to seed asks “Are you sure?”. Import raw data opens a compact window: Choose File, then Merge into current or Replace all. Choosing a file does not import yet. Replace all asks “Replace all data?” first. Review week opens Design B: year, month, then that month’s ISO weeks. The iOS icon is the approved day and dark layered mark.
+
+To try the Duo popups in a desktop browser, open `/?iosPreview=front` or `/?iosPreview=inner-land`. That preview is for the phone layout only. The web dashboard and the Mac app keep the existing Import raw data panel.
 
 ## Data
 

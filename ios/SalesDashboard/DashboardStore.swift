@@ -52,7 +52,6 @@ final class DashboardStore: ObservableObject {
     @Published var deleteMatches: [InvoiceChoice] = []
     @Published var weekKey = ""
     @Published var weeks: [String] = []
-    @Published var weekPickerOpen = false
 
     weak var webView: WKWebView?
 
@@ -115,7 +114,6 @@ final class DashboardStore: ObservableObject {
 
     func setWeek(_ week: String) {
         weekKey = week
-        weekPickerOpen = false
         evaluate("window.teamAaron && window.teamAaron.setWeek(\(jsString(week)))")
     }
 
